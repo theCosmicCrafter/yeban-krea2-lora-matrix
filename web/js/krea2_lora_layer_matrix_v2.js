@@ -178,9 +178,7 @@ async function analyzeMatrixEnergy(node) {
 
     const failed = names.length - success;
     const failureText = failed ? ` · 失败 ${failed}` : "";
-    const fusionCount = names.filter(name => results[name]?.txtfusion?.has_effective_delta).length;
-    const fusionText = fusionCount ? ` · 检测到 TextFusion ${fusionCount}` : " · 未检测到 TextFusion";
-    node.energyAnalysisStatus = `结构能量：完成 ${success}/${names.length}${failureText}${fusionText}`;
+    node.energyAnalysisStatus = `结构能量：完成 ${success}/${names.length}${failureText}`;
   } catch (error) {
     console.error(`[${EXTENSION}] energy analysis`, error);
     node.energyAnalysisStatus = `结构能量：分析失败 · ${String(error?.message || error)}`;
