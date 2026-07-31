@@ -37,6 +37,8 @@ const DEFAULT_GROUP = { id: "photography", title: "摄影分组", loras: [] };
 // Total-column warning thresholds: stacking many LoRAs on one segment burns it.
 const TOTAL_WARN = 2.5;
 const TOTAL_DANGER = 4.0;
+const MATRIX_COLUMNS_PER_ROW = 4;
+const MATRIX_CELL_ROW_STEP = 29;
 const DEAD_FILL = "#242424";
 const DEAD_STROKE = "#3a3a3a";
 const DEAD_TEXT = "#5a5a5a";
@@ -768,9 +770,10 @@ class RouteWidget {
   }
 }
 class MatrixWidget {
-  constructor(group, functional = false) {
+  constructor(group, functional = false, matrixV2 = false) {
     this.group = group;
     this.functional = functional;
+    this.matrixV2 = matrixV2;
     this.layers = layersFor(functional);
     this.name = `matrix_${group.id}`;
     this.type = "custom";
@@ -780,16 +783,25 @@ class MatrixWidget {
   }
   computeSize() {
     const header = 36 + Math.max(1, this.group.loras.length) * 34 + 12;
-    return [0, header + this.layers.length * (this.functional ? 43 : 35) + 38];
+    const wrapRows = this.matrixV2
+      ? Math.max(1, Math.ceil(this.group.loras.length / MATRIX_COLUMNS_PER_ROW))
+      : 1;
+    const layerHeight = (this.functional ? 43 : 35) + (wrapRows - 1) * MATRIX_CELL_ROW_STEP;
+    return [0, header + this.layers.length * layerHeight + 38];
   }
   draw(ctx, node, width, y) {
-    const group = this.group, loras = group.loras || [], btnH = 24, gap = loras.length > 5 ? 4 : 6;
+    const group = this.group, loras = group.loras || [], btnH = 24;
+    const wrapColumns = this.matrixV2 ? MATRIX_COLUMNS_PER_ROW : Math.max(1, loras.length);
+    const columnCount = Math.min(wrapColumns, Math.max(1, loras.length));
+    const wrapRows = this.matrixV2 ? Math.max(1, Math.ceil(loras.length / wrapColumns)) : 1;
+    const gap = this.matrixV2 ? 6 : loras.length > 5 ? 4 : 6;
+    const layerHeight = (this.functional ? 43 : 35) + (wrapRows - 1) * MATRIX_CELL_ROW_STEP;
     // Debounced + cached, so calling this per repaint is cheap.
     requestCoverage(loras.map(item => item.lora));
     const totalW = 86, minLabelW = this.functional ? 220 : 190, available = width - PAD * 2 - totalW - minLabelW;
     const hasEnergy = node.functionalMatrixV2 && loras.some(item => storedEnergy(node, item.lora)?.ok);
-    const btnW = Math.max(44, Math.min(hasEnergy ? 112 : 64, loras.length ? Math.floor((available - Math.max(0, loras.length - 1) * gap) / loras.length) : 64));
-    const labelW = Math.max(minLabelW, width - PAD * 2 - totalW - loras.length * btnW - Math.max(0, loras.length - 1) * gap);
+    const btnW = Math.max(44, Math.min(hasEnergy ? 112 : 64, Math.floor((available - Math.max(0, columnCount - 1) * gap) / columnCount)));
+    const labelW = Math.max(minLabelW, width - PAD * 2 - totalW - columnCount * btnW - Math.max(0, columnCount - 1) * gap);
     this.box = { title: [PAD, y + 2, width - PAD * 2, 28], loras: [], labels: [], cells: [], add: [PAD, y + this.computeSize()[1] - 32, width - PAD * 2, 24] };
     const activity = groupActivity(group, this.functional);
     const photography = /摄影/i.test(group.title) || /photography/i.test(group.id);
@@ -841,32 +853,37 @@ class MatrixWidget {
       const withLora = loras.filter(item => item.lora);
       const allDead = withLora.length > 0 && withLora.every(item => segmentDead(item.lora, layer, this.functional));
       const rowLocked = node.functionalMatrixV2 && isRowLocked(node, group, layer);
-      this.box.labels[layer] = [PAD, rowY + 2, labelW - 8, 30];
+      this.box.labels[layer] = [PAD, rowY + 2, labelW - 8, layerHeight - 8];
       ctx.fillStyle = rowLocked ? "#d4b24c" : allDead ? DEAD_TEXT : LiteGraph.WIDGET_TEXT_COLOR;
       ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE + (this.functional ? 2 : 1)}px Arial`;
       const boundary = this.functional ? ` · ${FUNCTIONAL_AREAS[layer].blocks}` : "";
       const rowTitle = allDead ? `${this.layers[layer]}（无权重）` : `${this.layers[layer]}${boundary}`;
-      text(ctx, `${rowTitle}${rowLocked ? " [锁]" : ""}`, PAD + 18, rowY + 17);
+      const contentHeight = btnH + (wrapRows - 1) * MATRIX_CELL_ROW_STEP;
+      const rowCenterY = rowY + 5 + contentHeight / 2;
+      text(ctx, `${rowTitle}${rowLocked ? " [锁]" : ""}`, PAD + 18, rowCenterY);
       ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`;
-      let cellX = PAD + labelW;
       this.box.cells[layer] = [];
       let total = 0;
       for (const [index, item] of loras.entries()) {
+        const wrapRow = Math.floor(index / wrapColumns);
+        const wrapColumn = index % wrapColumns;
+        const cellX = PAD + labelW + wrapColumn * (btnW + gap);
+        const cellY = rowY + 5 + wrapRow * MATRIX_CELL_ROW_STEP;
         const value = Number(weightsFor(item, this.functional)?.[layer] || 0);
         const dead = segmentDead(item.lora, layer, this.functional);
         const locked = node.functionalMatrixV2 && isCellLocked(node, group, item, layer);
         // A dead cell contributes nothing no matter what number it holds, so
         // it must not inflate the total either.
         total += item.on !== false && item.lora && !dead ? value * Number(item.strength || 0) : 0;
-        this.box.cells[layer][index] = [cellX, rowY + 5, btnW, btnH];
+        this.box.cells[layer][index] = [cellX, cellY, btnW, btnH];
         const active = item.on !== false && item.lora && value !== 0 && !dead;
         const color = colorFor(item);
         ctx.fillStyle = dead ? DEAD_FILL : locked ? "#3b3627" : active ? "#2f3a48" : "#303030";
         ctx.strokeStyle = dead ? DEAD_STROKE : locked ? "#d4b24c" : active ? color : "#666";
-        rect(ctx, cellX, rowY + 5, btnW, btnH, 4);
+        rect(ctx, cellX, cellY, btnW, btnH, 4);
         // Hatch dead cells so "I set this to 0" stays visually distinct from
         // "this LoRA has no weights here at all".
-        if (dead) hatch(ctx, cellX, rowY + 5, btnW, btnH);
+        if (dead) hatch(ctx, cellX, cellY, btnW, btnH);
         const label = labelFor(item.visual_index);
         const energy = node.functionalMatrixV2 ? functionalEnergyPercent(node, item, layer) : null;
         let short;
@@ -884,13 +901,12 @@ class MatrixWidget {
             : btnW < 50 ? label : btnW < 58 ? `${label} ${value.toFixed(1)}` : `${label} ${value.toFixed(2)}`;
         }
         ctx.fillStyle = dead ? DEAD_TEXT : locked ? "#e2c76d" : active ? color : "#999";
-        if (short) text(ctx, short, cellX + btnW / 2, rowY + 17, "center");
-        cellX += btnW + gap;
+        if (short) text(ctx, short, cellX + btnW / 2, cellY + btnH / 2, "center");
       }
       // Warn when one segment accumulates too much weight across LoRAs.
       ctx.fillStyle = total >= TOTAL_DANGER ? "#ff6b6b" : total >= TOTAL_WARN ? "#e8c547" : LiteGraph.WIDGET_TEXT_COLOR;
-      text(ctx, `总 ${total.toFixed(2)}`, width - PAD - 16, rowY + 17, "right");
-      rowY += this.functional ? 43 : 35;
+      text(ctx, `总 ${total.toFixed(2)}`, width - PAD - 16, rowCenterY, "right");
+      rowY += layerHeight;
     }
     ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.add);
     ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, this.functional ? "+ 添加 LoRA" : "+ Add LoRA", width / 2, this.box.add[1] + 12, "center");
@@ -1187,7 +1203,7 @@ function rebuildLoader(node) {
     node.addCustomWidget(new EnergyAnalysisWidget());
     node.addCustomWidget(new MatrixToolsWidget());
   }
-  for (const group of node.matrixGroups) node.addCustomWidget(new MatrixWidget(group, node.functionalMatrix === true));
+  for (const group of node.matrixGroups) node.addCustomWidget(new MatrixWidget(group, node.functionalMatrix === true, node.functionalMatrixV2 === true));
   node.addCustomWidget(new AddGroupWidget());
   node.setSize?.([760, Math.max(360, node.computeSize?.()[1] || 360)]);
   node.setDirtyCanvas?.(true, true);
