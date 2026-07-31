@@ -1,0 +1,177 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "Krea2LoraFunctionalMatrixLoaderV2",
+      "pos": [80, 80],
+      "size": [760, 616],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": null}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": null},
+        {"name": "作用说明", "type": "STRING", "links": null},
+        {"name": "LoRA权重记录", "type": "LORA_STACK", "links": [1, 5]}
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2LoraFunctionalMatrixLoaderV2",
+        "krea2_functional_matrix_editor_v2": {
+          "version": 1,
+          "locked_rows": {},
+          "locked_columns": {},
+          "solo": null,
+          "clipboard": null,
+          "undo": null
+        },
+        "krea2_functional_matrix_presets_v2": {"version": 1, "items": []}
+      },
+      "widgets_values": [
+        {
+          "key": "dynamic_groups",
+          "version": 4,
+          "functional_schema_version": 2,
+          "matrix_mode": "weighted_mix",
+          "krea2_dit_segment_version": "krea2_dit_blocks_0_27_v1",
+          "groups": [
+            {"id": "functional", "title": "LoRA 作用矩阵", "loras": []}
+          ]
+        },
+        {"key": "dynamic_route", "route": 1},
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Krea2LoraFunctionalMatrixPostAdjusterV3",
+      "pos": [900, 80],
+      "size": [540, 486],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": null},
+        {"name": "LoRA权重记录", "type": "LORA_STACK", "link": 5},
+        {"name": "LoRA权重记录2", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录3", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录4", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录5", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录6", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录7", "type": "LORA_STACK", "link": null},
+        {"name": "LoRA权重记录8", "type": "LORA_STACK", "link": null}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": null},
+        {"name": "作用说明", "type": "STRING", "links": null},
+        {"name": "LoRA权重记录", "type": "LORA_STACK", "links": null}
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2LoraFunctionalMatrixPostAdjusterV3",
+        "krea2_functional_post_group_scales_v3": {
+          "functional": {
+            "group_id": "functional",
+            "group_title": "LoRA 作用矩阵",
+            "enabled": true,
+            "scale": 1,
+            "functional_scales": [1, 1, 1, 1, 1, 1]
+          }
+        },
+        "dynamic_auto_route_origin_1": 1
+      },
+      "widgets_values": [
+        {
+          "key": "dynamic_groups",
+          "version": 2,
+          "krea2_dit_segment_version": "krea2_dit_blocks_0_27_v1",
+          "groups": []
+        },
+        {"key": "dynamic_route", "route": 1},
+        {"key": "dynamic_route_2", "route": 0},
+        {"key": "dynamic_route_3", "route": 0},
+        {"key": "dynamic_route_4", "route": 0},
+        {"key": "dynamic_route_5", "route": 0},
+        {"key": "dynamic_route_6", "route": 0},
+        {"key": "dynamic_route_7", "route": 0},
+        {"key": "dynamic_route_8", "route": 0},
+        {"key": "dynamic_emit_route", "route": 0}
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Krea2LoraFunctionalMatrixTestControllerV1",
+      "pos": [900, 760],
+      "size": [263, 254],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": null},
+        {"name": "LoRA权重记录", "type": "LORA_STACK", "link": 1},
+        {"name": "test_plan", "type": "COMBO", "widget": {"name": "test_plan"}, "link": null},
+        {"name": "include_disabled_loras", "type": "BOOLEAN", "widget": {"name": "include_disabled_loras"}, "link": null},
+        {"name": "isolation_weight", "type": "FLOAT", "widget": {"name": "isolation_weight"}, "link": null},
+        {"name": "disable_txtfusion_for_area", "type": "BOOLEAN", "widget": {"name": "disable_txtfusion_for_area"}, "link": null},
+        {"name": "max_cases", "type": "INT", "widget": {"name": "max_cases"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "models", "type": "MODEL", "shape": 6, "links": null},
+        {"name": "case_labels", "type": "STRING", "shape": 6, "links": [2]},
+        {"name": "matrix_snapshots", "type": "STRING", "shape": 6, "links": null},
+        {"name": "case_count", "type": "INT", "links": null},
+        {"name": "columns", "type": "INT", "links": [3]},
+        {"name": "cells_per_grid", "type": "INT", "links": [4]}
+      ],
+      "properties": {"Node name for S&R": "Krea2LoraFunctionalMatrixTestControllerV1"},
+      "widgets_values": ["full", false, 1, true, 64]
+    },
+    {
+      "id": 4,
+      "type": "YebanLoraTestXYZGrid",
+      "pos": [1450, 760],
+      "size": [210, 166],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": null},
+        {"name": "cell_labels", "type": "STRING", "link": 2},
+        {"name": "columns", "type": "INT", "link": 3},
+        {"name": "cells_per_grid", "type": "INT", "link": 4},
+        {"name": "label_height", "type": "INT", "widget": {"name": "label_height"}, "link": null},
+        {"name": "layout_mode", "type": "COMBO", "widget": {"name": "layout_mode"}, "link": null},
+        {"name": "fixed_columns", "type": "INT", "widget": {"name": "fixed_columns"}, "link": null}
+      ],
+      "outputs": [
+        {"name": "xyz_grid", "type": "IMAGE", "links": null}
+      ],
+      "properties": {"Node name for S&R": "YebanLoraTestXYZGrid"},
+      "widgets_values": [44, "自动：单权重网格，多权重分列", 4]
+    }
+  ],
+  "links": [
+    [1, 1, 2, 3, 1, "LORA_STACK"],
+    [2, 3, 1, 4, 1, "STRING"],
+    [3, 3, 4, 4, 2, "INT"],
+    [4, 3, 5, 4, 3, "INT"],
+    [5, 1, 2, 2, 1, "LORA_STACK"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "info": {
+      "name": "Yeban Krea2 LoRA Matrix - wiring example",
+      "author": "wsq194",
+      "description": "Add a Krea2 MODEL and LoRAs, connect controller.models to your sampler, and connect decoded images to the XYZ grid."
+    }
+  },
+  "version": 0.4
+}

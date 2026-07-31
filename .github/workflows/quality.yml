@@ -1,0 +1,23 @@
+name: Quality checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Compile Python sources
+        run: python -m compileall -q .
+      - name: Check JavaScript syntax
+        run: |
+          node --check web/js/krea2_lora_layer_matrix_v2.js
+          node --check web/js/krea2_lora_route.js

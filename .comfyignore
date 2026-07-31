@@ -1,0 +1,7 @@
+.github/
+tests/
+__pycache__/
+*.py[cod]
+*.log
+.playwright-cli/
+output/

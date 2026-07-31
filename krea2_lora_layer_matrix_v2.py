@@ -1,0 +1,1293 @@
+"""Krea2 LoRA layer-matrix loader and post adjuster.
+
+This V2 pair stores one functional group containing multiple LoRAs.  Each LoRA
+has its own 12 Krea2 DiT segment weights, while the post adjuster scales whole
+groups from the saved stack.
+"""
+
+import copy
+import json
+
+from .krea2_lora_dynamic_group_loader_v3 import (
+    KREA2_DIT_SEGMENT_VERSION,
+    KREA2_LAYER_RANGES,
+    Krea2LoraDynamicGroupNormalizedLoaderV3,
+)
+from .lora_power_normalized_loader import ANY_TYPE, FlexibleOptionalInputType
+
+
+DEFAULT_KREA2_GROUPS = (
+    {"id": "photography", "title": "摄影分组"},
+)
+
+KREA2_FUNCTIONAL_SCHEMA_VERSION = 1
+KREA2_FUNCTIONAL_SCHEMA_VERSION_V2 = 2
+KREA2_FUNCTIONAL_AREAS = (
+    ("构图形体", (0, 1)),
+    ("主体特征", (2, 3)),
+    ("画风笔触", (4, 5)),
+    ("色彩光影", (6, 7)),
+    ("材质纹理", (8, 9)),
+    ("细节质感", (10, 11)),
+)
+
+MATRIX_MODE_SINGLE_OWNER = "single_owner"
+MATRIX_MODE_WEIGHTED_MIX = "weighted_mix"
+MATRIX_MODES = {MATRIX_MODE_SINGLE_OWNER, MATRIX_MODE_WEIGHTED_MIX}
+
+TXTFUSION_MODE_AVERAGE = "average"
+TXTFUSION_MODE_OFF = "off"
+TXTFUSION_MODE_FULL = "full"
+TXTFUSION_MODES = {
+    TXTFUSION_MODE_AVERAGE,
+    TXTFUSION_MODE_OFF,
+    TXTFUSION_MODE_FULL,
+}
+
+
+def _safe_id(value, fallback):
+    text = str(value or fallback).strip()
+    return "".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in text) or fallback
+
+
+class Krea2LayerMatrixMixin(Krea2LoraDynamicGroupNormalizedLoaderV3):
+    @staticmethod
+    def _txtfusion_mode(value):
+        mode = str(value or TXTFUSION_MODE_AVERAGE).strip().lower()
+        return mode if mode in TXTFUSION_MODES else TXTFUSION_MODE_AVERAGE
+
+    @classmethod
+    def _txtfusion_multiplier(cls, item):
+        mode = cls._txtfusion_mode(item.get("txtfusion_mode"))
+        if mode == TXTFUSION_MODE_OFF:
+            return 0.0
+        if mode == TXTFUSION_MODE_FULL:
+            return 1.0
+        return sum(item["layer_weights"]) / len(KREA2_LAYER_RANGES)
+
+    @classmethod
+    def _matrix_groups_from_value(cls, value):
+        raw_groups = value.get("groups") if isinstance(value, dict) else None
+        raw_groups = raw_groups if isinstance(raw_groups, list) else DEFAULT_KREA2_GROUPS
+        groups, used = [], set()
+        for group_index, raw_group in enumerate(raw_groups):
+            if not isinstance(raw_group, dict):
+                continue
+            group_id = _safe_id(raw_group.get("id"), f"group_{group_index + 1}")
+            if group_id in used:
+                continue
+            used.add(group_id)
+            raw_loras = raw_group.get("loras") if isinstance(raw_group.get("loras"), list) else []
+            loras = []
+            for lora_index, raw_lora in enumerate(raw_loras):
+                if not isinstance(raw_lora, dict):
+                    continue
+                lora_name = raw_lora.get("lora")
+                if lora_name in (None, "", "None", "NONE"):
+                    continue
+                try:
+                    strength = float(raw_lora.get("strength", 1.0) or 0.0)
+                except (TypeError, ValueError):
+                    strength = 1.0
+                item = {
+                    "id": _safe_id(raw_lora.get("id"), f"lora_{lora_index + 1}"),
+                    "visual_index": int(raw_lora.get("visual_index", lora_index) or 0),
+                    "on": bool(raw_lora.get("on", True)),
+                    "lora": lora_name,
+                    "strength": strength,
+                    "layer_weights": cls._layer_weights(raw_lora.get("layer_weights")),
+                    "txtfusion_mode": cls._txtfusion_mode(raw_lora.get("txtfusion_mode")),
+                }
+                for field in ("normalized_strength", "input_strength", "post_strength"):
+                    if field in raw_lora:
+                        try:
+                            item[field] = float(raw_lora.get(field) or 0.0)
+                        except (TypeError, ValueError):
+                            item[field] = 0.0
+                loras.append(item)
+            groups.append(
+                {
+                    "id": group_id,
+                    "title": str(raw_group.get("title") or f"分组 {group_index + 1}").strip() or group_id,
+                    "loras": loras,
+                }
+            )
+        return groups or [copy.deepcopy(group) for group in DEFAULT_KREA2_GROUPS]
+
+    @staticmethod
+    def _functional_weights(value):
+        raw = value if isinstance(value, (list, tuple)) else []
+        weights = []
+        for index in range(len(KREA2_FUNCTIONAL_AREAS)):
+            try:
+                weight = float(raw[index]) if index < len(raw) else 1.0
+            except (TypeError, ValueError):
+                weight = 1.0
+            weights.append(max(0.0, min(10.0, weight)))
+        return weights
+
+    @classmethod
+    def _expand_functional_weights(cls, value):
+        functional_weights = cls._functional_weights(value)
+        layer_weights = [1.0] * len(KREA2_LAYER_RANGES)
+        for functional_index, (_, segment_indexes) in enumerate(KREA2_FUNCTIONAL_AREAS):
+            for segment_index in segment_indexes:
+                layer_weights[segment_index] = functional_weights[functional_index]
+        return layer_weights
+
+    @classmethod
+    def _functional_groups_from_value(cls, value):
+        source = copy.deepcopy(value) if isinstance(value, dict) else {}
+        raw_groups = source.get("groups")
+        if not isinstance(raw_groups, list):
+            raw_groups = [copy.deepcopy(group) for group in DEFAULT_KREA2_GROUPS]
+            source["groups"] = raw_groups
+        for group_index, raw_group in enumerate(raw_groups):
+            if not isinstance(raw_group, dict):
+                continue
+            raw_group["id"] = _safe_id(
+                raw_group.get("id"), f"group_{group_index + 1}"
+            )
+            for lora_index, raw_lora in enumerate(raw_group.get("loras", [])):
+                if not isinstance(raw_lora, dict):
+                    continue
+                raw_lora["id"] = _safe_id(
+                    raw_lora.get("id"), f"lora_{lora_index + 1}"
+                )
+                functional_weights = cls._functional_weights(raw_lora.get("functional_weights"))
+                raw_lora["functional_weights"] = functional_weights
+                raw_lora["layer_weights"] = cls._expand_functional_weights(functional_weights)
+        groups = cls._matrix_groups_from_value(source)
+        for group in groups:
+            raw_group = next(
+                (
+                    item
+                    for item in raw_groups
+                    if isinstance(item, dict)
+                    and _safe_id(item.get("id"), "") == group["id"]
+                ),
+                {},
+            )
+            raw_loras = raw_group.get("loras", []) if isinstance(raw_group, dict) else []
+            for item in group.get("loras", []):
+                raw_lora = next(
+                    (
+                        candidate
+                        for candidate in raw_loras
+                        if isinstance(candidate, dict)
+                        and candidate.get("lora") == item.get("lora")
+                        and _safe_id(candidate.get("id"), "") == item.get("id")
+                    ),
+                    {},
+                )
+                item["functional_weights"] = cls._functional_weights(
+                    raw_lora.get("functional_weights")
+                )
+                item["layer_weights"] = cls._expand_functional_weights(
+                    item["functional_weights"]
+                )
+        return groups
+
+    @staticmethod
+    def _functional_matrix_mode(value, default=MATRIX_MODE_WEIGHTED_MIX):
+        mode = value.get("matrix_mode") if isinstance(value, dict) else None
+        mode = str(mode or default).strip().lower()
+        return mode if mode in MATRIX_MODES else default
+
+    @classmethod
+    def _functional_groups_for_mode(cls, value, mode):
+        # Kept as a compatibility entry point for workflow data written by the
+        # first V2 revision.  Matrix values are never rewritten: one area may
+        # be unassigned or shared by any number of LoRAs.
+        return cls._functional_groups_from_value(value)
+
+    @staticmethod
+    def _config_number(value):
+        try:
+            return f"{float(value):.6f}"
+        except (TypeError, ValueError):
+            return "0.000000"
+
+    @classmethod
+    def _functional_config_payload(cls, mode, groups):
+        return {
+            "matrix_mode": mode,
+            "groups": [
+                {
+                    "id": group.get("id", ""),
+                    "title": group.get("title", ""),
+                    "loras": [
+                        {
+                            "id": item.get("id", ""),
+                            "visual_index": int(item.get("visual_index", 0) or 0),
+                            "on": bool(item.get("on", True)),
+                            "lora": item.get("lora") or "",
+                            "strength": cls._config_number(item.get("strength", 0.0)),
+                            "txtfusion_mode": cls._txtfusion_mode(
+                                item.get("txtfusion_mode")
+                            ),
+                            "functional_weights": [
+                                cls._config_number(weight)
+                                for weight in item.get("functional_weights", [])
+                            ],
+                        }
+                        for item in group.get("loras", [])
+                    ],
+                }
+                for group in groups
+            ],
+        }
+
+    @classmethod
+    def _payload_hash(cls, payload):
+        encoded = json.dumps(
+            payload, ensure_ascii=False, separators=(",", ":")
+        ).encode("utf-8")
+        value = 2166136261
+        for byte in encoded:
+            value ^= byte
+            value = (value * 16777619) & 0xFFFFFFFF
+        return f"{value:08x}"
+
+    @classmethod
+    def _functional_config_hash(cls, mode, groups):
+        return cls._payload_hash(cls._functional_config_payload(mode, groups))
+
+    @staticmethod
+    def _functional_post_scales(value):
+        raw = value if isinstance(value, (list, tuple)) else []
+        scales = []
+        for index in range(len(KREA2_FUNCTIONAL_AREAS)):
+            try:
+                scale = float(raw[index]) if index < len(raw) else 1.0
+            except (TypeError, ValueError):
+                scale = 1.0
+            scales.append(max(0.0, min(10.0, scale)))
+        return scales
+
+    @classmethod
+    def _functional_execution_snapshot(cls, mode, groups):
+        config_hash = cls._functional_config_hash(mode, groups)
+        group_states = []
+        effective_matrix = []
+        for group in groups:
+            rows = []
+            active_lora_ids = set()
+            for functional_index, (area_name, _) in enumerate(
+                KREA2_FUNCTIONAL_AREAS
+            ):
+                assignments = []
+                effective_total = 0.0
+                for item in group.get("loras", []):
+                    assignment = float(
+                        item.get("functional_weights", [0.0] * 6)[functional_index]
+                    )
+                    enabled = bool(item.get("on", True) and item.get("lora"))
+                    strength = float(item.get("normalized_strength", item.get("strength", 0.0)) or 0.0)
+                    effective = assignment * strength if enabled else 0.0
+                    if effective != 0.0:
+                        active_lora_ids.add(item.get("id", ""))
+                    effective_total += effective
+                    if assignment != 0.0:
+                        assignments.append(
+                            {
+                                "lora_id": item.get("id", ""),
+                                "lora": item.get("lora") or "",
+                                "assignment_weight": assignment,
+                                "top_strength": strength,
+                                "effective_weight": effective,
+                                "enabled": enabled,
+                            }
+                        )
+                rows.append(
+                    {
+                        "area": area_name,
+                        "effective_total": effective_total,
+                        "assignments": assignments,
+                    }
+                )
+            enabled = bool(active_lora_ids)
+            group_states.append(
+                {
+                    "group_id": group.get("id", ""),
+                    "group_title": group.get("title", ""),
+                    "state": "enabled" if enabled else "disabled",
+                    "enabled": enabled,
+                    "lora_count": len(group.get("loras", [])),
+                    "active_lora_count": len(active_lora_ids),
+                }
+            )
+            effective_matrix.append(
+                {
+                    "group_id": group.get("id", ""),
+                    "group_title": group.get("title", ""),
+                    "rows": rows,
+                }
+            )
+        return {
+            "schema_version": 1,
+            "matrix_mode": mode,
+            "config_hash": config_hash,
+            "group_states": group_states,
+            "effective_matrix": effective_matrix,
+            "functional_area_semantics": "empirical_operational_ranges",
+        }
+
+    def _apply_matrix_loras(self, base_model, groups, strength_field):
+        patched_model = base_model
+        applied = {group["id"]: [] for group in groups}
+        layer_hits = {group["id"]: [0] * len(KREA2_LAYER_RANGES) for group in groups}
+        diagnostics = {"raw_keys": 0, "parsed_patches": 0, "accepted_patches": 0, "shared_patches": 0}
+        # ModelPatcher.clone() copies the patch list, not the module tree, so the
+        # unet key map is identical for every LoRA in this call.  Computing it
+        # once avoids re-walking the whole state_dict per LoRA.
+        key_map = None
+        for group in groups:
+            group_id = group["id"]
+            for item in group.get("loras", []):
+                if not item.get("on", True) or not item.get("lora"):
+                    continue
+                base_strength = float(item.get(strength_field, item.get("strength", 0.0)) or 0.0)
+                if base_strength == 0.0:
+                    continue
+                lora, metadata = self._load_lora(item["lora"])
+                diagnostics["raw_keys"] += len(lora)
+                if key_map is None:
+                    key_map = self._model_key_map(patched_model)
+                converted = self._convert_lora(lora)
+                loaded = self._load_converted_lora(converted, key_map)
+                diagnostics["parsed_patches"] += len(loaded)
+                by_block, shared = self._split_loaded_patches(loaded)
+                diagnostics["shared_patches"] += len(shared)
+                next_model = patched_model.clone()
+                active_layers = []
+                for index, (_, block_ids) in enumerate(KREA2_LAYER_RANGES):
+                    strength = base_strength * float(item["layer_weights"][index])
+                    if strength == 0.0:
+                        continue
+                    layer_patches = {
+                        key: patch
+                        for block in block_ids
+                        for key, patch in by_block[block].items()
+                    }
+                    if not layer_patches:
+                        continue
+                    accepted = next_model.add_patches(layer_patches, strength)
+                    diagnostics["accepted_patches"] += len(accepted)
+                    layer_hits[group_id][index] += 1
+                    active_layers.append(index)
+                shared_multiplier = self._txtfusion_multiplier(item)
+                if shared and shared_multiplier != 0.0:
+                    accepted = next_model.add_patches(shared, base_strength * shared_multiplier)
+                    diagnostics["accepted_patches"] += len(accepted)
+                if metadata:
+                    next_model.set_attachments("lora_metadata", metadata)
+                patched_model = next_model
+                applied[group_id].append({**item, "applied_strength": base_strength, "active_layers": active_layers})
+        return patched_model, applied, layer_hits, diagnostics
+
+    @staticmethod
+    def _model_key_map(model):
+        import comfy.lora
+
+        return comfy.lora.model_lora_keys_unet(model.model, {})
+
+    @staticmethod
+    def _convert_lora(lora):
+        import comfy.lora_convert
+
+        return comfy.lora_convert.convert_lora(lora)
+
+    @staticmethod
+    def _load_converted_lora(converted, key_map):
+        import comfy.lora
+
+        return comfy.lora.load_lora(converted, key_map)
+
+
+class Krea2LoraLayerMatrixLoaderV2(Krea2LayerMatrixMixin):
+    DESCRIPTION = "Krea2 分层 LoRA 矩阵加载器 V2：一个分组内以矩阵方式控制多 LoRA 的 12 段单层占用权重。"
+    RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
+    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    FUNCTION = "load_loras"
+    CATEGORY = "LoRA/权重管理"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"model": ("MODEL",)}, "optional": FlexibleOptionalInputType(ANY_TYPE), "hidden": {}}
+
+    def load_loras(self, model, **kwargs):
+        groups = self._matrix_groups_from_value(kwargs.get("dynamic_groups"))
+        for group in groups:
+            for item in group.get("loras", []):
+                item["normalized_strength"] = float(item.get("strength", 0.0) or 0.0)
+        patched_model, applied, layer_hits, diagnostics = self._apply_matrix_loras(model, groups, "normalized_strength")
+        print(
+            f"[Krea2 Matrix V2] applied_loras={sum(len(items) for items in applied.values())}, "
+            f"patched_segments={sum(sum(hits) for hits in layer_hits.values())}, "
+            f"raw_keys={diagnostics['raw_keys']}, parsed_patches={diagnostics['parsed_patches']}, "
+            f"accepted_patches={diagnostics['accepted_patches']}, shared_patches={diagnostics['shared_patches']}"
+        )
+        stack = {
+            "version": 2,
+            "kind": "krea2_layer_matrix_v2",
+            "krea2_dit_segment_version": KREA2_DIT_SEGMENT_VERSION,
+            "base_model": model,
+            "dynamic_groups": copy.deepcopy(groups),
+            "groups": copy.deepcopy(groups),
+            "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
+        }
+        lines = ["作用：Krea2 分层 LoRA 矩阵加载器 V2。"]
+        for group in groups:
+            total = sum(abs(float(item.get("normalized_strength", 0.0) or 0.0)) for item in group.get("loras", []) if item.get("on", True))
+            mode_counts = {
+                mode: sum(
+                    1
+                    for item in group.get("loras", [])
+                    if item.get("on", True) and self._txtfusion_mode(item.get("txtfusion_mode")) == mode
+                )
+                for mode in TXTFUSION_MODES
+            }
+            lines.append(
+                f"{group['title']}：总权重 {total:.3f}，已应用 {len(applied[group['id']])} 个 LoRA；"
+                f"文本融合 自动平均 {mode_counts[TXTFUSION_MODE_AVERAGE]} / "
+                f"关闭 {mode_counts[TXTFUSION_MODE_OFF]} / "
+                f"完整跟随 {mode_counts[TXTFUSION_MODE_FULL]}"
+            )
+        return patched_model, "\n".join(lines), stack
+
+
+class Krea2LoraFunctionalMatrixLoaderV1(Krea2LoraLayerMatrixLoaderV2):
+    DESCRIPTION = (
+        "Krea2 六区 LoRA 矩阵加载器：保留顶部多 LoRA 操作，"
+        "以六个粗粒度作用倾向分别控制每个 LoRA，不做归一化。"
+    )
+
+    def load_loras(self, model, **kwargs):
+        groups = self._functional_groups_from_value(kwargs.get("dynamic_groups"))
+        for group in groups:
+            for item in group.get("loras", []):
+                item["normalized_strength"] = float(item.get("strength", 0.0) or 0.0)
+        patched_model, applied, layer_hits, diagnostics = self._apply_matrix_loras(
+            model, groups, "normalized_strength"
+        )
+        print(
+            f"[Krea2 Functional Matrix V1] applied_loras={sum(len(items) for items in applied.values())}, "
+            f"patched_segments={sum(sum(hits) for hits in layer_hits.values())}, "
+            f"raw_keys={diagnostics['raw_keys']}, parsed_patches={diagnostics['parsed_patches']}, "
+            f"accepted_patches={diagnostics['accepted_patches']}, shared_patches={diagnostics['shared_patches']}"
+        )
+        stack = {
+            "version": 3,
+            "kind": "krea2_layer_matrix_v2",
+            "functional_schema_version": KREA2_FUNCTIONAL_SCHEMA_VERSION,
+            "krea2_dit_segment_version": KREA2_DIT_SEGMENT_VERSION,
+            "base_model": model,
+            "dynamic_groups": copy.deepcopy(groups),
+            "groups": copy.deepcopy(groups),
+            "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
+            "krea2_functional_areas": [
+                {
+                    "name": name,
+                    "segments": list(segment_indexes),
+                    "blocks": [
+                        block
+                        for segment_index in segment_indexes
+                        for block in KREA2_LAYER_RANGES[segment_index][1]
+                    ],
+                }
+                for name, segment_indexes in KREA2_FUNCTIONAL_AREAS
+            ],
+        }
+        lines = ["作用：Krea2 六区 LoRA 矩阵加载器（六区名称表示作用倾向）。"]
+        for group in groups:
+            total = sum(
+                abs(float(item.get("normalized_strength", 0.0) or 0.0))
+                for item in group.get("loras", [])
+                if item.get("on", True)
+            )
+            lines.append(
+                f"{group['title']}：总权重 {total:.3f}，"
+                f"已应用 {len(applied[group['id']])} 个 LoRA"
+            )
+        return patched_model, "\n".join(lines), stack
+
+
+class Krea2LoraFunctionalMatrixLoaderV2(Krea2LoraFunctionalMatrixLoaderV1):
+    DESCRIPTION = (
+        "Krea2 六区 LoRA 加载器 V2：自由矩阵允许每区由零个、一个或多个 LoRA 共同参与；"
+        "不做归一化。新增 LoRA 的六区权重由前端初始化为零。"
+    )
+
+    def load_loras(self, model, **kwargs):
+        value = kwargs.get("dynamic_groups")
+        mode = MATRIX_MODE_WEIGHTED_MIX
+        groups = self._functional_groups_for_mode(value, mode)
+        for group in groups:
+            for item in group.get("loras", []):
+                item["normalized_strength"] = float(
+                    item.get("strength", 0.0) or 0.0
+                )
+        patched_model, applied, layer_hits, diagnostics = self._apply_matrix_loras(
+            model, groups, "normalized_strength"
+        )
+        snapshot = self._functional_execution_snapshot(mode, groups)
+        config_hash = snapshot["config_hash"]
+        print(
+            f"[Krea2 Functional Matrix V2] mode={mode}, config_hash={config_hash}, "
+            f"applied_loras={sum(len(items) for items in applied.values())}, "
+            f"patched_segments={sum(sum(hits) for hits in layer_hits.values())}, "
+            f"raw_keys={diagnostics['raw_keys']}, parsed_patches={diagnostics['parsed_patches']}, "
+            f"accepted_patches={diagnostics['accepted_patches']}, shared_patches={diagnostics['shared_patches']}"
+        )
+        stack = {
+            "version": 4,
+            "kind": "krea2_layer_matrix_v2",
+            "functional_schema_version": KREA2_FUNCTIONAL_SCHEMA_VERSION_V2,
+            "matrix_mode": mode,
+            "config_hash": config_hash,
+            "execution_snapshot": copy.deepcopy(snapshot),
+            "krea2_dit_segment_version": KREA2_DIT_SEGMENT_VERSION,
+            "base_model": model,
+            "dynamic_groups": copy.deepcopy(groups),
+            "groups": copy.deepcopy(groups),
+            "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
+            "krea2_functional_areas": [
+                {
+                    "name": name,
+                    "segments": list(segment_indexes),
+                    "blocks": [
+                        block
+                        for segment_index in segment_indexes
+                        for block in KREA2_LAYER_RANGES[segment_index][1]
+                    ],
+                }
+                for name, segment_indexes in KREA2_FUNCTIONAL_AREAS
+            ],
+        }
+        lines = [
+            f"作用：Krea2 六区 LoRA 加载器 V2；模式 自由矩阵；执行配置 {config_hash}。",
+            "公式：有效权重 = 矩阵分配值 × 顶部 LoRA 倍率；不做归一化。",
+            "规则：每区允许零个、一个或多个 LoRA 同时参与，不自动清除同行权重。",
+            "说明：六区名称来自实测归纳，是操作性作用倾向，不是模型官方语义分层。",
+        ]
+        for group, state in zip(groups, snapshot["group_states"]):
+            lines.append(
+                f"{group['title']}：{state['state']}，"
+                f"有效 LoRA {state['active_lora_count']}/{state['lora_count']}，"
+                f"已应用 {len(applied[group['id']])} 个 LoRA"
+            )
+        result = (patched_model, "\n".join(lines), stack)
+        return {
+            "ui": {
+                "krea2_matrix_execution": [
+                    json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
+                ]
+            },
+            "result": result,
+        }
+
+
+class Krea2LoraLayerMatrixPostAdjusterV2(Krea2LayerMatrixMixin):
+    DESCRIPTION = "读取 Krea2 分层 LoRA 矩阵权重记录，按分组开关和总权重重新应用。"
+    RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
+    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    FUNCTION = "adjust_loras"
+    CATEGORY = "LoRA/权重管理"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        optional = FlexibleOptionalInputType(
+            ANY_TYPE,
+            {
+                f"LoRA权重记录{i}": ("LORA_STACK",)
+                for i in range(2, 9)
+            },
+        )
+        return {
+            "required": {"model": ("MODEL",), "LoRA权重记录": ("LORA_STACK",)},
+            "optional": optional,
+            "hidden": {},
+        }
+
+    def _merge_input_stacks(self, stacks):
+        matrix_stacks = [stack for stack in stacks if isinstance(stack, dict) and stack.get("kind") == "krea2_layer_matrix_v2"]
+        merged_groups = []
+        used_group_ids = set()
+        for stack_index, stack in enumerate(matrix_stacks, start=1):
+            groups = self._matrix_groups_from_value({"groups": stack.get("groups") or stack.get("dynamic_groups")})
+            for group in groups:
+                if not group.get("loras"):
+                    continue
+                base_id = _safe_id(group.get("id"), f"group_{stack_index}")
+                group_id = base_id
+                suffix = 2
+                while group_id in used_group_ids:
+                    group_id = f"{base_id}_{suffix}"
+                    suffix += 1
+                used_group_ids.add(group_id)
+                copied = copy.deepcopy(group)
+                copied["id"] = group_id
+                if group_id != base_id:
+                    copied["title"] = f"{copied['title']} {stack_index}"
+                for lora_index, item in enumerate(copied.get("loras", []), start=1):
+                    item["id"] = _safe_id(item.get("id"), f"lora_{stack_index}_{lora_index}")
+                    if "normalized_strength" not in item:
+                        item["normalized_strength"] = float(item.get("strength", 0.0) or 0.0)
+                merged_groups.append(copied)
+        base_model = next((stack.get("base_model") for stack in matrix_stacks if stack.get("base_model") is not None), None)
+        return matrix_stacks, merged_groups, base_model
+
+    def adjust_loras(self, model, LoRA权重记录, **kwargs):
+        stacks, groups, merged_base_model = self._merge_input_stacks(
+            [LoRA权重记录] + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+        )
+        if not stacks:
+            return (model, "请连接 Krea2 分层 LoRA 矩阵加载器 V2 的 LoRA权重记录 输出。", LoRA权重记录)
+        settings = {}
+        for group in groups:
+            value = kwargs.get(f"dynamic_post_{group['id']}") if isinstance(kwargs.get(f"dynamic_post_{group['id']}"), dict) else {}
+            enabled = bool(value.get("enabled", True))
+            scale = float(value.get("scale", 1.0) or 0.0)
+            settings[group["id"]] = {"enabled": enabled, "scale": scale}
+            for item in group.get("loras", []):
+                source = float(item.get("post_strength", item.get("normalized_strength", item.get("strength", 0.0))) or 0.0)
+                item["input_strength"] = source
+                item["post_strength"] = source * scale if enabled else 0.0
+        base_model = merged_base_model or model
+        patched_model, applied, _, _ = self._apply_matrix_loras(base_model, groups, "post_strength")
+        next_stack = {key: copy.deepcopy(value) for key, value in stacks[0].items() if key not in ("base_model", "groups", "dynamic_groups")}
+        next_stack.update(
+            {
+                "base_model": base_model,
+                "dynamic_groups": copy.deepcopy(groups),
+                "groups": copy.deepcopy(groups),
+                "post_settings": {"groups": settings},
+                "merged_from": len(stacks),
+            }
+        )
+        lines = [f"作用：Krea2 分层 LoRA 矩阵后置调节 V2，已接收 {len(stacks)} 份权重记录。"]
+        for group in groups:
+            before = sum(abs(float(item.get("input_strength", 0.0) or 0.0)) for item in group.get("loras", []))
+            after = sum(abs(float(item.get("post_strength", 0.0) or 0.0)) for item in group.get("loras", []))
+            lines.append(f"{group['title']}：{before:.3f} -> {after:.3f}，已应用 {len(applied[group['id']])} 个 LoRA")
+        return patched_model, "\n".join(lines), next_stack
+
+
+class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2):
+    DESCRIPTION = (
+        "读取 Krea2 LoRA 矩阵权重记录，按分组总倍率及六个作用区倍率重新应用；"
+        "不做归一化，默认倍率均为 1。"
+    )
+
+    @classmethod
+    def _post_snapshot(cls, groups, settings, config_hash):
+        group_states = []
+        effective_matrix = []
+        for group in groups:
+            group_setting = settings[group["id"]]
+            rows = []
+            active_lora_ids = set()
+            for area_index, (area_name, segment_indexes) in enumerate(
+                KREA2_FUNCTIONAL_AREAS
+            ):
+                assignments = []
+                segment_totals = [0.0 for _ in segment_indexes]
+                for item in group.get("loras", []):
+                    source_weights = item.get(
+                        "input_layer_weights", item.get("layer_weights", [])
+                    )
+                    post_weights = item.get("layer_weights", [])
+                    input_strength = float(item.get("input_strength", 0.0) or 0.0)
+                    post_strength = float(item.get("post_strength", 0.0) or 0.0)
+                    enabled = bool(item.get("on", True) and item.get("lora"))
+                    input_area = sum(
+                        float(source_weights[index]) for index in segment_indexes
+                    ) / len(segment_indexes)
+                    post_area = sum(
+                        float(post_weights[index]) for index in segment_indexes
+                    ) / len(segment_indexes)
+                    segment_effective = [
+                        post_strength * float(post_weights[index])
+                        if enabled
+                        else 0.0
+                        for index in segment_indexes
+                    ]
+                    for local_index, effective in enumerate(segment_effective):
+                        segment_totals[local_index] += effective
+                    effective = sum(segment_effective) / len(segment_effective)
+                    if effective != 0.0:
+                        active_lora_ids.add(item.get("id", ""))
+                    if input_area != 0.0 or post_area != 0.0:
+                        assignments.append(
+                            {
+                                "lora_id": item.get("id", ""),
+                                "lora": item.get("lora") or "",
+                                "input_assignment_weight": input_area,
+                                "area_scale": group_setting["functional_scales"][area_index],
+                                "post_assignment_weight": post_area,
+                                "input_strength": input_strength,
+                                "post_strength": post_strength,
+                                "effective_weight": effective,
+                                "segment_effective_weights": segment_effective,
+                                "enabled": enabled,
+                            }
+                        )
+                rows.append(
+                    {
+                        "area": area_name,
+                        "area_scale": group_setting["functional_scales"][area_index],
+                        "effective_total": sum(segment_totals) / len(segment_totals),
+                        "segment_effective_totals": segment_totals,
+                        "assignments": assignments,
+                    }
+                )
+            enabled = bool(active_lora_ids)
+            group_states.append(
+                {
+                    "group_id": group["id"],
+                    "group_title": group["title"],
+                    "state": "enabled" if enabled else "disabled",
+                    "enabled": enabled,
+                    "group_enabled": group_setting["enabled"],
+                    "group_scale": group_setting["scale"],
+                    "active_lora_count": len(active_lora_ids),
+                    "lora_count": len(group.get("loras", [])),
+                }
+            )
+            effective_matrix.append(
+                {
+                    "group_id": group["id"],
+                    "group_title": group["title"],
+                    "rows": rows,
+                }
+            )
+        return {
+            "schema_version": 1,
+            "kind": "krea2_functional_post_v3",
+            "config_hash": config_hash,
+            "group_states": group_states,
+            "effective_matrix": effective_matrix,
+            "functional_area_semantics": "empirical_operational_ranges",
+        }
+
+    @classmethod
+    def _post_config_hash(cls, groups, settings):
+        payload = {
+            "kind": "krea2_functional_post_v3",
+            "groups": [
+                {
+                    "id": group["id"],
+                    "loras": [
+                        {
+                            "id": item.get("id", ""),
+                            "lora": item.get("lora") or "",
+                            "on": bool(item.get("on", True)),
+                            "input_strength": cls._config_number(
+                                item.get("input_strength", 0.0)
+                            ),
+                            "input_layer_weights": [
+                                cls._config_number(weight)
+                                for weight in item.get("input_layer_weights", [])
+                            ],
+                        }
+                        for item in group.get("loras", [])
+                    ],
+                    "enabled": settings[group["id"]]["enabled"],
+                    "scale": cls._config_number(settings[group["id"]]["scale"]),
+                    "functional_scales": [
+                        cls._config_number(scale)
+                        for scale in settings[group["id"]]["functional_scales"]
+                    ],
+                }
+                for group in groups
+            ],
+        }
+        return cls._payload_hash(payload)
+
+    def adjust_loras(self, model, LoRA权重记录, **kwargs):
+        stacks, groups, merged_base_model = self._merge_input_stacks(
+            [LoRA权重记录]
+            + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+        )
+        if not stacks:
+            return (
+                model,
+                "请连接 Krea2 LoRA 矩阵加载器的 LoRA权重记录 输出。",
+                LoRA权重记录,
+            )
+        settings = {}
+        for group in groups:
+            key = f"dynamic_post_{group['id']}"
+            value = kwargs.get(key) if isinstance(kwargs.get(key), dict) else {}
+            enabled = bool(value.get("enabled", True))
+            try:
+                scale = max(0.0, float(value.get("scale", 1.0) or 0.0))
+            except (TypeError, ValueError):
+                scale = 1.0
+            functional_scales = self._functional_post_scales(
+                value.get("functional_scales")
+            )
+            settings[group["id"]] = {
+                "enabled": enabled,
+                "scale": scale,
+                "functional_scales": functional_scales,
+            }
+            for item in group.get("loras", []):
+                source = float(
+                    item.get(
+                        "post_strength",
+                        item.get(
+                            "normalized_strength", item.get("strength", 0.0)
+                        ),
+                    )
+                    or 0.0
+                )
+                input_layer_weights = [
+                    float(weight) for weight in item.get("layer_weights", [])
+                ]
+                post_layer_weights = list(input_layer_weights)
+                for area_index, (_, segment_indexes) in enumerate(
+                    KREA2_FUNCTIONAL_AREAS
+                ):
+                    for segment_index in segment_indexes:
+                        post_layer_weights[segment_index] *= functional_scales[
+                            area_index
+                        ]
+                item["input_strength"] = source
+                item["post_strength"] = source * scale if enabled else 0.0
+                item["input_layer_weights"] = input_layer_weights
+                item["functional_post_scales"] = list(functional_scales)
+                item["layer_weights"] = post_layer_weights
+                item["input_functional_weights"] = [
+                    sum(input_layer_weights[index] for index in segment_indexes)
+                    / len(segment_indexes)
+                    for _, segment_indexes in KREA2_FUNCTIONAL_AREAS
+                ]
+                item["post_functional_weights"] = [
+                    sum(post_layer_weights[index] for index in segment_indexes)
+                    / len(segment_indexes)
+                    for _, segment_indexes in KREA2_FUNCTIONAL_AREAS
+                ]
+        config_hash = self._post_config_hash(groups, settings)
+        snapshot = self._post_snapshot(groups, settings, config_hash)
+        base_model = merged_base_model or model
+        patched_model, applied, _, _ = self._apply_matrix_loras(
+            base_model, groups, "post_strength"
+        )
+        next_stack = {
+            key: copy.deepcopy(value)
+            for key, value in stacks[0].items()
+            if key not in ("base_model", "groups", "dynamic_groups")
+        }
+        next_stack.update(
+            {
+                "version": 5,
+                "base_model": base_model,
+                "dynamic_groups": copy.deepcopy(groups),
+                "groups": copy.deepcopy(groups),
+                "functional_post_schema_version": 1,
+                "functional_post_settings": {"groups": copy.deepcopy(settings)},
+                "config_hash": config_hash,
+                "execution_snapshot": copy.deepcopy(snapshot),
+                "merged_from": len(stacks),
+            }
+        )
+        lines = [
+            f"作用：Krea2 六区 LoRA 后置调节器 V3；已接收 {len(stacks)} 份权重记录；执行配置 {config_hash}。",
+            "公式：最终有效权重 = 原矩阵值 × 顶部倍率 × 分组总倍率 × 六区倍率；不做归一化。",
+        ]
+        for group in groups:
+            setting = settings[group["id"]]
+            scales = " / ".join(
+                f"{name} {setting['functional_scales'][index]:.2f}"
+                for index, (name, _) in enumerate(KREA2_FUNCTIONAL_AREAS)
+            )
+            lines.append(
+                f"{group['title']}：{'开启' if setting['enabled'] else '关闭'}，"
+                f"总倍率 {setting['scale']:.3f}；{scales}；"
+                f"已应用 {len(applied[group['id']])} 个 LoRA"
+            )
+        result = (patched_model, "\n".join(lines), next_stack)
+        return {
+            "ui": {
+                "krea2_functional_post_execution": [
+                    json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
+                ]
+            },
+            "result": result,
+        }
+
+
+class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjusterV2):
+    DESCRIPTION = (
+        "读取六区矩阵权重记录，自动生成基线、当前矩阵、单 LoRA 和单 LoRA/单区域隔离模型序列；"
+        "同时输出逐格标签和结构化矩阵快照，供批量采样与 XYZ Grid 使用。"
+    )
+    RETURN_TYPES = ("MODEL", "STRING", "STRING", "INT", "INT", "INT")
+    RETURN_NAMES = (
+        "models",
+        "case_labels",
+        "matrix_snapshots",
+        "case_count",
+        "columns",
+        "cells_per_grid",
+    )
+    OUTPUT_IS_LIST = (True, True, True, False, False, False)
+    FUNCTION = "build_cases"
+    CATEGORY = "夜半/Krea2/LoRA测试"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "model": ("MODEL",),
+                "LoRA权重记录": ("LORA_STACK",),
+                "test_plan": (["full", "quick", "areas_only"],),
+                "include_disabled_loras": ("BOOLEAN", {"default": False}),
+                "isolation_weight": (
+                    "FLOAT",
+                    {"default": 1.0, "min": 0.0, "max": 10.0, "step": 0.05},
+                ),
+                "disable_txtfusion_for_area": ("BOOLEAN", {"default": True}),
+                "max_cases": (
+                    "INT",
+                    {"default": 64, "min": 1, "max": 256, "step": 1},
+                ),
+            }
+        }
+
+    @staticmethod
+    def _current_test_strength(item):
+        for field in ("post_strength", "normalized_strength", "strength"):
+            if field in item:
+                try:
+                    return float(item.get(field) or 0.0)
+                except (TypeError, ValueError):
+                    return 0.0
+        return 0.0
+
+    @classmethod
+    def _isolation_test_strength(cls, item):
+        current = cls._current_test_strength(item)
+        if current != 0.0:
+            return current
+        for field in ("input_strength", "normalized_strength", "strength"):
+            try:
+                value = float(item.get(field) or 0.0)
+            except (TypeError, ValueError):
+                value = 0.0
+            if value != 0.0:
+                return value
+        return 0.0
+
+    @staticmethod
+    def _lora_label(item):
+        name = str(item.get("lora") or "")
+        filename = name.replace("\\", "/").rsplit("/", 1)[-1]
+        return filename.rsplit(".", 1)[0] if filename else str(item.get("id") or "LoRA")
+
+    @classmethod
+    def _prepare_groups(cls, groups, selected=None, area_index=None, area_weight=1.0, disable_txtfusion=False):
+        prepared = copy.deepcopy(groups)
+        selected_group_id = selected[0] if selected else None
+        selected_lora_id = selected[1] if selected else None
+        for group in prepared:
+            for item in group.get("loras", []):
+                is_selected = (
+                    selected is None
+                    or (
+                        group.get("id") == selected_group_id
+                        and item.get("id") == selected_lora_id
+                    )
+                )
+                item["on"] = bool(item.get("on", True)) if selected is None else is_selected
+                item["test_strength"] = (
+                    cls._current_test_strength(item)
+                    if selected is None
+                    else cls._isolation_test_strength(item) if is_selected else 0.0
+                )
+                if area_index is not None and is_selected:
+                    weights = [0.0] * len(KREA2_LAYER_RANGES)
+                    for segment_index in KREA2_FUNCTIONAL_AREAS[area_index][1]:
+                        weights[segment_index] = float(area_weight)
+                    item["layer_weights"] = weights
+                    item["functional_weights"] = [
+                        float(area_weight) if index == area_index else 0.0
+                        for index in range(len(KREA2_FUNCTIONAL_AREAS))
+                    ]
+                    if disable_txtfusion:
+                        item["txtfusion_mode"] = TXTFUSION_MODE_OFF
+        return prepared
+
+    @classmethod
+    def _case_snapshot(cls, index, case_type, label, groups, source_hash, **details):
+        payload = {
+            "schema_version": 1,
+            "kind": "krea2_functional_matrix_test_case",
+            "case_index": index,
+            "case_type": case_type,
+            "label": label,
+            "source_config_hash": source_hash or "",
+            "details": details,
+            "groups": copy.deepcopy(groups),
+        }
+        payload["case_hash"] = cls._payload_hash(payload)
+        return payload
+
+    def build_cases(
+        self,
+        model,
+        LoRA权重记录,
+        test_plan="full",
+        include_disabled_loras=False,
+        isolation_weight=1.0,
+        disable_txtfusion_for_area=True,
+        max_cases=64,
+    ):
+        stacks, groups, merged_base_model = self._merge_input_stacks([LoRA权重记录])
+        if not stacks:
+            raise ValueError(
+                "LoRA权重记录 must come from a Krea2 matrix loader or post adjuster."
+            )
+        plan = str(test_plan or "full").strip().lower()
+        if plan not in {"full", "quick", "areas_only"}:
+            plan = "full"
+        isolation_weight = max(0.0, min(10.0, float(isolation_weight)))
+        max_cases = max(1, min(256, int(max_cases)))
+        base_model = merged_base_model or model
+        source_hash = str(LoRA权重记录.get("config_hash") or "")
+
+        candidates = []
+        for group in groups:
+            for item in group.get("loras", []):
+                if not item.get("lora"):
+                    continue
+                current_strength = self._current_test_strength(item)
+                current_enabled = bool(item.get("on", True) and current_strength != 0.0)
+                if current_enabled or include_disabled_loras:
+                    candidates.append((group, item))
+
+        specs = []
+        if plan != "areas_only":
+            specs.append({"type": "baseline"})
+            specs.append({"type": "current"})
+        if plan in {"full", "quick"}:
+            for group, item in candidates:
+                specs.append({"type": "lora", "group": group, "item": item})
+        if plan in {"full", "areas_only"}:
+            for group, item in candidates:
+                for area_index in range(len(KREA2_FUNCTIONAL_AREAS)):
+                    specs.append(
+                        {
+                            "type": "area",
+                            "group": group,
+                            "item": item,
+                            "area_index": area_index,
+                        }
+                    )
+        if not specs:
+            raise ValueError("No LoRA test cases were generated from the connected record.")
+        if len(specs) > max_cases:
+            raise ValueError(
+                f"The selected plan creates {len(specs)} cases, above max_cases={max_cases}. "
+                "Increase max_cases or use test_plan=quick."
+            )
+
+        models, labels, snapshots = [], [], []
+        for index, spec in enumerate(specs):
+            case_type = spec["type"]
+            details = {}
+            if case_type == "baseline":
+                case_groups = copy.deepcopy(groups)
+                for group in case_groups:
+                    for item in group.get("loras", []):
+                        item["on"] = False
+                        item["test_strength"] = 0.0
+                        item["txtfusion_mode"] = TXTFUSION_MODE_OFF
+                label = "[BASE] Base model | all LoRAs off"
+            elif case_type == "current":
+                case_groups = self._prepare_groups(groups)
+                label = f"[CURRENT] Current matrix | {source_hash or 'no hash'}"
+            else:
+                source_group = spec["group"]
+                source_item = spec["item"]
+                selected = (source_group["id"], source_item["id"])
+                lora_label = self._lora_label(source_item)
+                top_strength = self._isolation_test_strength(source_item)
+                details.update(
+                    {
+                        "group_id": source_group["id"],
+                        "group_title": source_group["title"],
+                        "lora_id": source_item["id"],
+                        "lora": source_item.get("lora") or "",
+                        "top_strength": top_strength,
+                    }
+                )
+                if case_type == "lora":
+                    case_groups = self._prepare_groups(groups, selected=selected)
+                    label = (
+                        f"[LORA] {source_group['title']} / {lora_label} | "
+                        f"top {top_strength:.2f}"
+                    )
+                else:
+                    area_index = spec["area_index"]
+                    area_name, segment_indexes = KREA2_FUNCTIONAL_AREAS[area_index]
+                    blocks = [
+                        block
+                        for segment_index in segment_indexes
+                        for block in KREA2_LAYER_RANGES[segment_index][1]
+                    ]
+                    case_groups = self._prepare_groups(
+                        groups,
+                        selected=selected,
+                        area_index=area_index,
+                        area_weight=isolation_weight,
+                        disable_txtfusion=bool(disable_txtfusion_for_area),
+                    )
+                    details.update(
+                        {
+                            "area_index": area_index,
+                            "area": area_name,
+                            "segments": list(segment_indexes),
+                            "blocks": blocks,
+                            "isolation_weight": isolation_weight,
+                            "txtfusion_mode": (
+                                TXTFUSION_MODE_OFF
+                                if disable_txtfusion_for_area
+                                else self._txtfusion_mode(source_item.get("txtfusion_mode"))
+                            ),
+                        }
+                    )
+                    label = (
+                        f"[AREA] {source_group['title']} / {lora_label} / {area_name} | "
+                        f"blocks {blocks[0]}-{blocks[-1]} | cell {isolation_weight:.2f} | "
+                        f"txtfusion {'off' if disable_txtfusion_for_area else 'keep'}"
+                    )
+            patched_model, _, _, _ = self._apply_matrix_loras(
+                base_model, case_groups, "test_strength"
+            )
+            snapshot = self._case_snapshot(
+                index,
+                case_type,
+                label,
+                case_groups,
+                source_hash,
+                **details,
+            )
+            models.append(patched_model)
+            labels.append(label)
+            snapshots.append(
+                json.dumps(snapshot, ensure_ascii=False, separators=(",", ":"))
+            )
+
+        has_area_cases = any(spec["type"] == "area" for spec in specs)
+        columns = 6 if has_area_cases else max(1, min(4, len(specs)))
+        cells_per_grid = 6 if has_area_cases else max(1, len(specs))
+        return models, labels, snapshots, len(specs), columns, cells_per_grid
+
+
+class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
+    DESCRIPTION = "合并多个 Krea2 分层 LoRA 矩阵权重记录，让一个后置调节器可以统一调节多段串联的前置节点。"
+    RETURN_TYPES = ("LORA_STACK", "STRING")
+    RETURN_NAMES = ("LoRA权重记录", "作用说明")
+    FUNCTION = "merge_stacks"
+    CATEGORY = "LoRA/权重管理"
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        optional = {
+            f"LoRA权重记录{i}": ("LORA_STACK",)
+            for i in range(2, 9)
+        }
+        return {
+            "required": {"LoRA权重记录1": ("LORA_STACK",)},
+            "optional": optional,
+            "hidden": {},
+        }
+
+    @staticmethod
+    def _is_matrix_stack(value):
+        return isinstance(value, dict) and value.get("kind") == "krea2_layer_matrix_v2"
+
+    def merge_stacks(self, LoRA权重记录1, **kwargs):
+        inputs = [LoRA权重记录1] + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+        stacks = [value for value in inputs if self._is_matrix_stack(value)]
+        if not stacks:
+            return (
+                {
+                    "version": 1,
+                    "kind": "krea2_layer_matrix_v2",
+                    "krea2_dit_segment_version": KREA2_DIT_SEGMENT_VERSION,
+                    "base_model": None,
+                    "dynamic_groups": [],
+                    "groups": [],
+                    "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
+                },
+                "没有可合并的 Krea2 分层 LoRA 矩阵权重记录。",
+            )
+
+        merged_groups = []
+        used_group_ids = set()
+        source_count = 0
+        lora_count = 0
+        for stack_index, stack in enumerate(stacks, start=1):
+            source_count += 1
+            groups = self._matrix_groups_from_value({"groups": stack.get("groups") or stack.get("dynamic_groups")})
+            for group in groups:
+                if not group.get("loras"):
+                    continue
+                base_id = _safe_id(group.get("id"), f"group_{stack_index}")
+                group_id = base_id
+                suffix = 2
+                while group_id in used_group_ids:
+                    group_id = f"{base_id}_{suffix}"
+                    suffix += 1
+                used_group_ids.add(group_id)
+                copied = copy.deepcopy(group)
+                copied["id"] = group_id
+                if group_id != base_id:
+                    copied["title"] = f"{copied['title']} {stack_index}"
+                for lora_index, item in enumerate(copied.get("loras", []), start=1):
+                    item["id"] = _safe_id(item.get("id"), f"lora_{stack_index}_{lora_index}")
+                    if "normalized_strength" not in item:
+                        item["normalized_strength"] = float(item.get("strength", 0.0) or 0.0)
+                    lora_count += 1
+                merged_groups.append(copied)
+
+        base_model = next((stack.get("base_model") for stack in stacks if stack.get("base_model") is not None), None)
+        merged_stack = {
+            "version": 1,
+            "kind": "krea2_layer_matrix_v2",
+            "krea2_dit_segment_version": KREA2_DIT_SEGMENT_VERSION,
+            "base_model": base_model,
+            "dynamic_groups": copy.deepcopy(merged_groups),
+            "groups": copy.deepcopy(merged_groups),
+            "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
+            "merged_from": source_count,
+        }
+        lines = [f"作用：合并 {source_count} 份 Krea2 分层 LoRA 矩阵权重记录，共 {len(merged_groups)} 个分组、{lora_count} 个 LoRA。"]
+        for group in merged_groups:
+            lines.append(f"{group['title']}：{len(group.get('loras', []))} 个 LoRA")
+        return merged_stack, "\n".join(lines)
+
+
+NODE_CLASS_MAPPINGS = {
+    "Krea2LoraLayerMatrixLoaderV2": Krea2LoraLayerMatrixLoaderV2,
+    "Krea2LoraFunctionalMatrixLoaderV1": Krea2LoraFunctionalMatrixLoaderV1,
+    "Krea2LoraFunctionalMatrixLoaderV2": Krea2LoraFunctionalMatrixLoaderV2,
+    "Krea2LoraLayerMatrixPostAdjusterV2": Krea2LoraLayerMatrixPostAdjusterV2,
+    "Krea2LoraFunctionalMatrixPostAdjusterV3": Krea2LoraFunctionalMatrixPostAdjusterV3,
+    "Krea2LoraFunctionalMatrixTestControllerV1": Krea2LoraFunctionalMatrixTestControllerV1,
+    "Krea2LoraLayerMatrixStackMergerV2": Krea2LoraLayerMatrixStackMergerV2,
+}
+
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "Krea2LoraLayerMatrixLoaderV2": "夜半-Krea2 分层LoRA加载器 V2",
+    "Krea2LoraFunctionalMatrixLoaderV1": "夜半-Krea2 六区LoRA加载器",
+    "Krea2LoraFunctionalMatrixLoaderV2": "夜半-Krea2 六区LoRA加载器 V2",
+    "Krea2LoraLayerMatrixPostAdjusterV2": "夜半-Krea2 分层LoRA后置调节器 V2",
+    "Krea2LoraFunctionalMatrixPostAdjusterV3": "夜半-Krea2 六区LoRA后置调节器 V3",
+    "Krea2LoraFunctionalMatrixTestControllerV1": "夜半-Krea2 六区矩阵测试控制器 V1",
+    "Krea2LoraLayerMatrixStackMergerV2": "夜半-Krea2 分层LoRA权重记录合并器 V2",
+}
