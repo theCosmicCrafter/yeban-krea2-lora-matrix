@@ -26,7 +26,7 @@ from safetensors import safe_open
 from .krea2_lora_dynamic_group_loader_v3 import KREA2_LAYER_RANGES
 
 
-ANALYSIS_VERSION = 1
+ANALYSIS_VERSION = 2
 _BLOCK_RE = re.compile(r"(?:^|\.)diffusion_model\.blocks\.(\d+)(?:\.|$)")
 _TXTFUSION_RE = re.compile(r"(?:^|\.)diffusion_model\.txtfusion\.")
 _PAIR_PATTERNS = (
@@ -216,7 +216,7 @@ def analyze_tensors(tensors, metadata=None):
             "energy_share_percent": (
                 txtfusion_energy_sq / total_energy_sq * 100.0 if total_energy_sq else 0.0
             ),
-            "should_disable_for_block_analysis": bool(txtfusion_pairs and txtfusion_energy_sq > 0.0),
+            "has_effective_delta": bool(txtfusion_pairs and txtfusion_energy_sq > 0.0),
         },
         "other_pairs": other_pairs,
         "metadata": dict(metadata or {}),

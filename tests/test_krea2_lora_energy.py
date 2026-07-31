@@ -51,9 +51,9 @@ class Krea2EnergyTests(unittest.TestCase):
         self.assertEqual(max(range(6), key=shares.__getitem__), 2)
         self.assertEqual(result["dit"]["pair_count"], 28)
         self.assertEqual(result["txtfusion"]["pair_count"], 1)
-        self.assertTrue(result["txtfusion"]["should_disable_for_block_analysis"])
+        self.assertTrue(result["txtfusion"]["has_effective_delta"])
 
-    def test_zero_txtfusion_energy_does_not_request_disable(self):
+    def test_zero_txtfusion_energy_is_reported_as_ineffective(self):
         tensors = pair(0, torch.eye(2), torch.eye(2))
         tensors.update(
             {
@@ -63,7 +63,7 @@ class Krea2EnergyTests(unittest.TestCase):
         )
         result = energy.analyze_tensors(tensors)
         self.assertEqual(result["txtfusion"]["pair_count"], 1)
-        self.assertFalse(result["txtfusion"]["should_disable_for_block_analysis"])
+        self.assertFalse(result["txtfusion"]["has_effective_delta"])
 
     def test_down_up_keys_are_supported(self):
         result = energy.analyze_tensors(pair(27, torch.eye(2), torch.eye(2), suffix="down_up"))

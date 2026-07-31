@@ -56,7 +56,7 @@ function compactEnergyResult(result) {
   return {
     ok: result.ok === true,
     error: result.error || "",
-    analysis_version: Number(result.analysis_version || 1),
+    analysis_version: Number(result.analysis_version || 2),
     structural_semantics: result.structural_semantics || "delta_energy_not_visual_semantics",
     fingerprint: result.fingerprint || null,
     cache_hit: result.cache_hit === true,
@@ -72,7 +72,7 @@ function compactEnergyResult(result) {
     txtfusion: {
       pair_count: Number(result.txtfusion?.pair_count || 0),
       energy_share_percent: Number(result.txtfusion?.energy_share_percent || 0),
-      should_disable_for_block_analysis: result.txtfusion?.should_disable_for_block_analysis === true,
+      has_effective_delta: result.txtfusion?.has_effective_delta === true,
     },
   };
 }
@@ -170,27 +170,16 @@ async function analyzeMatrixEnergy(node) {
     }
     node.properties ||= {};
     node.properties[ENERGY_STATE_PROPERTY] = {
-      version: 1,
+      version: 2,
       analyzed_at: new Date().toISOString(),
       semantics: "structural_delta_energy_not_visual_semantics",
       loras: results,
     };
 
-    const changes = [];
-    const changedNames = new Set();
-    for (const group of node.matrixGroups || []) for (const item of group.loras || []) {
-      const info = results[item.lora];
-      if (info?.ok && info.txtfusion?.should_disable_for_block_analysis && normalizeTxtfusionMode(item.txtfusion_mode) !== "off") {
-        changes.push(item);
-        changedNames.add(item.lora);
-      }
-    }
-    if (changes.length) pushMatrixUndo(node, "结构分析：关闭文本融合");
-    for (const item of changes) item.txtfusion_mode = "off";
-
     const failed = names.length - success;
     const failureText = failed ? ` · 失败 ${failed}` : "";
-    const fusionText = changedNames.size ? ` · 已关闭文本融合 ${changedNames.size}` : " · 文本融合无需调整";
+    const fusionCount = names.filter(name => results[name]?.txtfusion?.has_effective_delta).length;
+    const fusionText = fusionCount ? ` · 检测到 TextFusion ${fusionCount}` : " · 未检测到 TextFusion";
     node.energyAnalysisStatus = `结构能量：完成 ${success}/${names.length}${failureText}${fusionText}`;
   } catch (error) {
     console.error(`[${EXTENSION}] energy analysis`, error);
