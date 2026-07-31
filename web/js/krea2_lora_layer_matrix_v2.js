@@ -17,6 +17,7 @@ const FUNCTIONAL_POST_STATE_PROPERTY = "krea2_functional_post_group_scales_v3";
 const EXECUTION_STATE_PROPERTY = "krea2_functional_last_execution";
 const EDITOR_STATE_PROPERTY = "krea2_functional_matrix_editor_v2";
 const PRESET_STATE_PROPERTY = "krea2_functional_matrix_presets_v2";
+const ENERGY_STATE_PROPERTY = "krea2_lora_energy_analysis_v1";
 const MATRIX_MODE_WEIGHTED_MIX = "weighted_mix";
 const LAYERS = [
   "构图、布局", "人物姿势、物体形状", "画面层次关系", "体型、服装、物体外形",
@@ -43,11 +44,55 @@ const HATCH_COLOR = "#4a4a4a";
 let loraNames = [];
 // lora file name -> { alive: bool[12], blocks: number[], pending?: true, error?: string }
 const coverageCache = new Map();
+const energyCache = new Map();
 let coveragePending = new Set();
 let coverageTimer = null;
 
 function coverageOf(name) {
   return name ? coverageCache.get(name) : null;
+}
+function compactEnergyResult(result) {
+  if (!(result && typeof result === "object")) return { ok: false, error: "无响应" };
+  return {
+    ok: result.ok === true,
+    error: result.error || "",
+    analysis_version: Number(result.analysis_version || 1),
+    structural_semantics: result.structural_semantics || "delta_energy_not_visual_semantics",
+    fingerprint: result.fingerprint || null,
+    cache_hit: result.cache_hit === true,
+    functional_areas: Array.isArray(result.functional_areas)
+      ? result.functional_areas.map(area => ({
+          index: Number(area.index || 0),
+          name: String(area.name || ""),
+          blocks: Array.isArray(area.blocks) ? [...area.blocks] : [],
+          energy_percent: Number(area.energy_percent || 0),
+          mean_block_relative: Number(area.mean_block_relative || 0),
+        }))
+      : [],
+    txtfusion: {
+      pair_count: Number(result.txtfusion?.pair_count || 0),
+      energy_share_percent: Number(result.txtfusion?.energy_share_percent || 0),
+      should_disable_for_block_analysis: result.txtfusion?.should_disable_for_block_analysis === true,
+    },
+  };
+}
+function storedEnergy(node, name) {
+  if (!name) return null;
+  const stored = node?.properties?.[ENERGY_STATE_PROPERTY]?.loras?.[name];
+  return stored || energyCache.get(name) || null;
+}
+function functionalEnergyPercent(node, item, layer) {
+  const info = storedEnergy(node, item?.lora);
+  const area = info?.ok ? info.functional_areas?.[layer] : null;
+  const value = Number(area?.energy_percent);
+  return Number.isFinite(value) ? Math.max(0, value) : null;
+}
+function energyStatusFromProperties(node) {
+  const stored = node?.properties?.[ENERGY_STATE_PROPERTY];
+  const entries = Object.values(stored?.loras || {});
+  const success = entries.filter(item => item?.ok).length;
+  if (!entries.length) return "结构能量：未分析";
+  return `结构能量：已记录 ${success}/${entries.length}`;
 }
 // A segment is dead when we know the coverage AND that segment has no patch.
 // Unknown coverage must never grey a cell out - fail open, not closed.
@@ -93,6 +138,67 @@ function txtfusionMultiplier(item) {
     ? expandFunctionalWeights(item.functional_weights)
     : normalizeWeights(item?.layer_weights);
   return weights.reduce((sum, value) => sum + value, 0) / LAYERS.length;
+}
+async function analyzeMatrixEnergy(node) {
+  if (node.energyAnalysisRunning) return;
+  const names = [...new Set(
+    (node.matrixGroups || []).flatMap(group => (group.loras || []).map(item => item.lora)).filter(Boolean),
+  )];
+  if (!names.length) {
+    node.energyAnalysisStatus = "结构能量：没有可分析的 LoRA";
+    node.setDirtyCanvas?.(true, true);
+    return;
+  }
+  node.energyAnalysisRunning = true;
+  node.energyAnalysisStatus = `结构能量：分析中 0/${names.length}`;
+  node.setDirtyCanvas?.(true, true);
+  try {
+    const response = await api.fetchApi("/yeban/krea2_lora_energy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ loras: names }),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json();
+    const results = {};
+    let success = 0;
+    for (const name of names) {
+      const compact = compactEnergyResult(payload?.energy?.[name]);
+      results[name] = compact;
+      energyCache.set(name, compact);
+      if (compact.ok) success += 1;
+    }
+    node.properties ||= {};
+    node.properties[ENERGY_STATE_PROPERTY] = {
+      version: 1,
+      analyzed_at: new Date().toISOString(),
+      semantics: "structural_delta_energy_not_visual_semantics",
+      loras: results,
+    };
+
+    const changes = [];
+    const changedNames = new Set();
+    for (const group of node.matrixGroups || []) for (const item of group.loras || []) {
+      const info = results[item.lora];
+      if (info?.ok && info.txtfusion?.should_disable_for_block_analysis && normalizeTxtfusionMode(item.txtfusion_mode) !== "off") {
+        changes.push(item);
+        changedNames.add(item.lora);
+      }
+    }
+    if (changes.length) pushMatrixUndo(node, "结构分析：关闭文本融合");
+    for (const item of changes) item.txtfusion_mode = "off";
+
+    const failed = names.length - success;
+    const failureText = failed ? ` · 失败 ${failed}` : "";
+    const fusionText = changedNames.size ? ` · 已关闭文本融合 ${changedNames.size}` : " · 文本融合无需调整";
+    node.energyAnalysisStatus = `结构能量：完成 ${success}/${names.length}${failureText}${fusionText}`;
+  } catch (error) {
+    console.error(`[${EXTENSION}] energy analysis`, error);
+    node.energyAnalysisStatus = `结构能量：分析失败 · ${String(error?.message || error)}`;
+  } finally {
+    node.energyAnalysisRunning = false;
+    node.setDirtyCanvas?.(true, true);
+  }
 }
 let lastCanvasPointerEvent = null;
 window.addEventListener("pointerdown", event => { if (event.button === 2) lastCanvasPointerEvent = event; }, true);
@@ -619,6 +725,28 @@ class ExecutionStatusWidget {
     ctx.restore();
   }
 }
+class EnergyAnalysisWidget {
+  constructor() { this.name = "matrix_energy_analysis"; this.type = "custom"; this.value = ""; this.options = { serialize: false }; this.box = {}; }
+  computeSize() { return [0, 34]; }
+  draw(ctx, node, width, y) {
+    const buttonW = 76;
+    this.box.button = [width - PAD - buttonW, y + 4, buttonW, 25];
+    ctx.save(); ctx.textBaseline = "middle";
+    ctx.fillStyle = node.energyAnalysisRunning ? "#d0b75b" : LiteGraph.WIDGET_TEXT_COLOR;
+    text(ctx, node.energyAnalysisStatus || energyStatusFromProperties(node), PAD + 12, y + 17);
+    ctx.fillStyle = node.energyAnalysisRunning ? "#4a432b" : "#303b49";
+    ctx.strokeStyle = node.energyAnalysisRunning ? "#d0b75b" : "#7fa7ff";
+    rect(ctx, ...this.box.button, 4);
+    ctx.fillStyle = node.energyAnalysisRunning ? "#e5d48e" : "#b8ceff";
+    text(ctx, node.energyAnalysisRunning ? "分析中" : "分析", this.box.button[0] + buttonW / 2, y + 17, "center");
+    ctx.restore();
+  }
+  mouse(event, pos, node) {
+    if (event.type !== "pointerdown" || !inside(pos, this.box.button) || node.energyAnalysisRunning) return false;
+    void analyzeMatrixEnergy(node);
+    return true;
+  }
+}
 class RouteWidget {
   constructor(value, label, property = "dynamicRoute", statusProperty = "_routeStatus", name = "dynamic_route") {
     this.name = name; this.type = "custom"; this.value = { key: name, route: Math.max(0, Math.min(16, Number(value?.route ?? value ?? 0) || 0)) };
@@ -672,7 +800,8 @@ class MatrixWidget {
     // Debounced + cached, so calling this per repaint is cheap.
     requestCoverage(loras.map(item => item.lora));
     const totalW = 86, minLabelW = this.functional ? 220 : 190, available = width - PAD * 2 - totalW - minLabelW;
-    const btnW = Math.max(44, Math.min(64, loras.length ? Math.floor((available - Math.max(0, loras.length - 1) * gap) / loras.length) : 64));
+    const hasEnergy = node.functionalMatrixV2 && loras.some(item => storedEnergy(node, item.lora)?.ok);
+    const btnW = Math.max(44, Math.min(hasEnergy ? 112 : 64, loras.length ? Math.floor((available - Math.max(0, loras.length - 1) * gap) / loras.length) : 64));
     const labelW = Math.max(minLabelW, width - PAD * 2 - totalW - loras.length * btnW - Math.max(0, loras.length - 1) * gap);
     this.box = { title: [PAD, y + 2, width - PAD * 2, 28], loras: [], labels: [], cells: [], add: [PAD, y + this.computeSize()[1] - 32, width - PAD * 2, 24] };
     const activity = groupActivity(group, this.functional);
@@ -752,10 +881,21 @@ class MatrixWidget {
         // "this LoRA has no weights here at all".
         if (dead) hatch(ctx, cellX, rowY + 5, btnW, btnH);
         const label = labelFor(item.visual_index);
-        const short = dead
-          ? (btnW < 50 ? "" : label)
-          : locked ? (btnW < 50 ? `${label}L` : `${label} ${value.toFixed(btnW < 58 ? 1 : 2)}L`)
-          : btnW < 50 ? label : btnW < 58 ? `${label} ${value.toFixed(1)}` : `${label} ${value.toFixed(2)}`;
+        const energy = node.functionalMatrixV2 ? functionalEnergyPercent(node, item, layer) : null;
+        let short;
+        if (energy != null) {
+          const lockMark = locked ? "L" : "";
+          short = btnW >= 94
+            ? `${label} ${value.toFixed(2)}${lockMark} | ${energy.toFixed(1)}%`
+            : btnW >= 70
+              ? `${label} ${value.toFixed(1)}${lockMark}|${Math.round(energy)}%`
+              : `${label}${lockMark}|${Math.round(energy)}%`;
+        } else {
+          short = dead
+            ? (btnW < 50 ? "" : label)
+            : locked ? (btnW < 50 ? `${label}L` : `${label} ${value.toFixed(btnW < 58 ? 1 : 2)}L`)
+            : btnW < 50 ? label : btnW < 58 ? `${label} ${value.toFixed(1)}` : `${label} ${value.toFixed(2)}`;
+        }
         ctx.fillStyle = dead ? DEAD_TEXT : locked ? "#e2c76d" : active ? color : "#999";
         if (short) text(ctx, short, cellX + btnW / 2, rowY + 17, "center");
         cellX += btnW + gap;
@@ -1057,6 +1197,7 @@ function rebuildLoader(node) {
   node.dynamicRoute = route.value.route; node.addCustomWidget(route);
   if (node.functionalMatrixV2 === true) {
     node.addCustomWidget(new ExecutionStatusWidget());
+    node.addCustomWidget(new EnergyAnalysisWidget());
     node.addCustomWidget(new MatrixToolsWidget());
   }
   for (const group of node.matrixGroups) node.addCustomWidget(new MatrixWidget(group, node.functionalMatrix === true));
@@ -1073,6 +1214,7 @@ function setupLoader(node, values = [], functional = false, functionalV2 = false
   node.matrixMode = functionalV2 ? MATRIX_MODE_WEIGHTED_MIX : null;
   node.matrixGroups = normalizeGroups(savedGroups, functional);
   node.lastMatrixExecution = node.properties?.[EXECUTION_STATE_PROPERTY] || null;
+  node.energyAnalysisStatus = energyStatusFromProperties(node);
   node.dynamicRoute = Math.max(0, Math.min(16, Number(values.find(value => value?.key === "dynamic_route")?.route ?? node.dynamicRoute ?? 0) || 0));
   rebuildLoader(node);
 }

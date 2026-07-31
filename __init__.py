@@ -10,8 +10,8 @@ from .krea2_lora_test_matrix import (
 )
 
 # Import the local HTTP routes after the node modules so the UI can query LoRA
-# block coverage and cache state. ComfyUI initializes PromptServer before
-# loading custom-node packages.
+# block coverage, structural delta energy, and cache state. ComfyUI initializes
+# PromptServer before loading custom-node packages.
 from . import krea2_lora_cache_api as _krea2_lora_cache_api  # noqa: F401,E402
 
 

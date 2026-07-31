@@ -4,6 +4,7 @@ Kept separate from krea2_lora_coverage.py so the pure parsing logic stays
 importable and testable without a running ComfyUI server.
 """
 
+import asyncio
 import gc
 import os
 
@@ -11,6 +12,7 @@ from aiohttp import web
 from server import PromptServer
 
 from .krea2_lora_coverage import coverage_for_lora
+from .krea2_lora_energy import energy_for_loras
 from .krea2_lora_dynamic_group_loader_v3 import KREA2_LAYER_RANGES
 
 
@@ -77,6 +79,20 @@ async def krea2_lora_coverage(request):
     return web.json_response({"coverage": result, "segment_count": len(KREA2_LAYER_RANGES)})
 
 
+async def krea2_lora_energy(request):
+    try:
+        payload = await request.json()
+    except Exception:  # noqa: BLE001
+        payload = {}
+    names = payload.get("loras")
+    names = names if isinstance(names, list) else []
+    names = [name for name in names[:64] if isinstance(name, str) and name]
+    # Tensor reads and Gram products are CPU-bound. Keep them off the aiohttp
+    # event loop and sequential inside the worker to avoid RAM spikes.
+    result = await asyncio.to_thread(energy_for_loras, names)
+    return web.json_response({"energy": result, "analysis_kind": "structural_delta_energy"})
+
+
 async def krea2_lora_cache_stats(request):
     return web.json_response(lora_cache_stats())
 
@@ -95,6 +111,7 @@ def register_routes():
     if prompt_server is None:
         return False
     prompt_server.routes.post("/yeban/krea2_lora_coverage")(krea2_lora_coverage)
+    prompt_server.routes.post("/yeban/krea2_lora_energy")(krea2_lora_energy)
     prompt_server.routes.get("/yeban/krea2_lora_cache")(krea2_lora_cache_stats)
     prompt_server.routes.post("/yeban/krea2_lora_cache_clear")(krea2_lora_cache_clear)
     return True
