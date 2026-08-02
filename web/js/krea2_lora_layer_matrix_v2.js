@@ -1,10 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
 
-const LOADER = "Krea2LoraLayerMatrixLoaderV2";
-const FUNCTIONAL_LOADER = "Krea2LoraFunctionalMatrixLoaderV1";
 const FUNCTIONAL_LOADER_V2 = "Krea2LoraFunctionalMatrixLoaderV2";
-const POST = "Krea2LoraLayerMatrixPostAdjusterV2";
 const FUNCTIONAL_POST_V3 = "Krea2LoraFunctionalMatrixPostAdjusterV3";
 const EXTENSION = "yeban.Krea2LoraLayerMatrixV2";
 const SEGMENT_VERSION = "krea2_dit_blocks_0_27_v1";
@@ -1273,11 +1270,7 @@ function linkedSource(node, input) {
   return link ? node.graph?.getNodeById?.(link.origin_id) : null;
 }
 function isMatrixLoader(node) {
-  return node?.comfyClass === LOADER
-    || node?.type === LOADER
-    || node?.comfyClass === FUNCTIONAL_LOADER
-    || node?.type === FUNCTIONAL_LOADER
-    || node?.comfyClass === FUNCTIONAL_LOADER_V2
+  return node?.comfyClass === FUNCTIONAL_LOADER_V2
     || node?.type === FUNCTIONAL_LOADER_V2;
 }
 function resolveMatrixSourceFromInput(graph, input, visited = new Set()) {
@@ -1422,10 +1415,10 @@ globalThis.__yebanKrea2MatrixPostRebuild = rebuildPost;
 globalThis.__yebanKrea2MatrixPostSync = syncPostValues;
 globalThis.__yebanKrea2MatrixPostConnectionAffectsGroups = postConnectionAffectsGroups;
 function installLoader(type, data) {
-  if (![LOADER, FUNCTIONAL_LOADER, FUNCTIONAL_LOADER_V2].includes(data.name) || type.prototype._krea2MatrixV2) return;
+  if (data.name !== FUNCTIONAL_LOADER_V2 || type.prototype._krea2MatrixV2) return;
   type.prototype._krea2MatrixV2 = true;
-  const functional = data.name === FUNCTIONAL_LOADER || data.name === FUNCTIONAL_LOADER_V2;
-  const functionalV2 = data.name === FUNCTIONAL_LOADER_V2;
+  const functional = true;
+  const functionalV2 = true;
   const created = type.prototype.onNodeCreated, configured = type.prototype.configure, refresh = type.prototype.refreshComboInNode, connected = type.prototype.onConnectionsChange, executed = type.prototype.onExecuted, getSlot = type.prototype.getSlotInPosition, getMenu = type.prototype.getSlotMenuOptions;
   type.prototype.onNodeCreated = function () { created?.apply(this, arguments); setupLoader(this, [], functional, functionalV2); void getLoras(); };
   type.prototype.configure = function (info) { configured?.call(this, { ...info, widgets_values: [] }); setupLoader(this, info?.widgets_values || [], functional, functionalV2); };
@@ -1467,7 +1460,7 @@ function installLoader(type, data) {
   };
 }
 function installPost(type, data) {
-  if (![POST, FUNCTIONAL_POST_V3].includes(data.name) || type.prototype._krea2MatrixPostV2) return;
+  if (data.name !== FUNCTIONAL_POST_V3 || type.prototype._krea2MatrixPostV2) return;
   type.prototype._krea2MatrixPostV2 = true;
   const functionalPostV3 = data.name === FUNCTIONAL_POST_V3;
   const created = type.prototype.onNodeCreated, configured = type.prototype.configure, connected = type.prototype.onConnectionsChange, draw = type.prototype.onDrawForeground;

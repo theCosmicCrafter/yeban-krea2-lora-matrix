@@ -31,11 +31,8 @@ LoRA 自身的 DiT 增量有多少集中在对应 blocks；同一个 LoRA 的六
 - `Krea2LoraFunctionalMatrixLoaderV2`
 - `Krea2LoraFunctionalMatrixPostAdjusterV3`
 - `Krea2LoraFunctionalMatrixTestControllerV1`
-- `Krea2LoraLayerMatrixStackMergerV2`
 - `YebanLoraTestXYZGrid`
 - `YebanLoraTestFullXYZGrid`
-
-为了保持旧工作流兼容，包内仍保留 V1 和 12 段节点的内部 ID。
 
 ## 安装
 

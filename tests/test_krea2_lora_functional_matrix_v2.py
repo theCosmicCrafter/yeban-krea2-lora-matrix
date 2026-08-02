@@ -42,8 +42,7 @@ class Krea2LoraFunctionalMatrixV2Tests(unittest.TestCase):
             ],
         }
 
-    def test_new_node_is_registered_without_replacing_v1(self):
-        self.assertIn("Krea2LoraFunctionalMatrixLoaderV1", NODE_CLASS_MAPPINGS)
+    def test_v2_node_is_registered(self):
         self.assertIs(
             NODE_CLASS_MAPPINGS["Krea2LoraFunctionalMatrixLoaderV2"],
             Krea2LoraFunctionalMatrixLoaderV2,

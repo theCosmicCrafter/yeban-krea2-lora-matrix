@@ -25,12 +25,8 @@ NODE_DISPLAY_NAME_MAPPINGS = {
 }
 
 CONTROL_NODES = {
-    "Krea2LoraLayerMatrixLoaderV2",
-    "Krea2LoraFunctionalMatrixLoaderV1",
     "Krea2LoraFunctionalMatrixLoaderV2",
-    "Krea2LoraLayerMatrixPostAdjusterV2",
     "Krea2LoraFunctionalMatrixPostAdjusterV3",
-    "Krea2LoraLayerMatrixStackMergerV2",
 }
 TEST_NODES = {
     "Krea2LoraFunctionalMatrixTestControllerV1",

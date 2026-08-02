@@ -1273,21 +1273,13 @@ class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
 
 
 NODE_CLASS_MAPPINGS = {
-    "Krea2LoraLayerMatrixLoaderV2": Krea2LoraLayerMatrixLoaderV2,
-    "Krea2LoraFunctionalMatrixLoaderV1": Krea2LoraFunctionalMatrixLoaderV1,
     "Krea2LoraFunctionalMatrixLoaderV2": Krea2LoraFunctionalMatrixLoaderV2,
-    "Krea2LoraLayerMatrixPostAdjusterV2": Krea2LoraLayerMatrixPostAdjusterV2,
     "Krea2LoraFunctionalMatrixPostAdjusterV3": Krea2LoraFunctionalMatrixPostAdjusterV3,
     "Krea2LoraFunctionalMatrixTestControllerV1": Krea2LoraFunctionalMatrixTestControllerV1,
-    "Krea2LoraLayerMatrixStackMergerV2": Krea2LoraLayerMatrixStackMergerV2,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "Krea2LoraLayerMatrixLoaderV2": "夜半-Krea2 分层LoRA加载器 V2",
-    "Krea2LoraFunctionalMatrixLoaderV1": "夜半-Krea2 六区LoRA加载器",
     "Krea2LoraFunctionalMatrixLoaderV2": "夜半-Krea2 六区LoRA加载器 V2",
-    "Krea2LoraLayerMatrixPostAdjusterV2": "夜半-Krea2 分层LoRA后置调节器 V2",
     "Krea2LoraFunctionalMatrixPostAdjusterV3": "夜半-Krea2 六区LoRA后置调节器 V3",
     "Krea2LoraFunctionalMatrixTestControllerV1": "夜半-Krea2 六区矩阵测试控制器 V1",
-    "Krea2LoraLayerMatrixStackMergerV2": "夜半-Krea2 分层LoRA权重记录合并器 V2",
 }
