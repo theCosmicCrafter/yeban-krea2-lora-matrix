@@ -58,11 +58,12 @@ git clone https://github.com/wsq194/yeban-krea2-lora-matrix.git Yeban_Krea2_Lora
 
 进行对照测试时，请固定提示词、参考图、latent 尺寸、采样参数和 seed，每次只改变矩阵变量。
 
-测试控制器的 `area_weight_source` 默认使用 `current_matrix`：每条 LoRA 的六区隔离案例
-读取矩阵里的真实分区值，标签显示“分区值 × 顶部倍率”后的总权重。需要从全零矩阵探索
-分区时，可改用 `fixed_isolation_weight`，由 `isolation_weight` 为六区提供统一分配值。
-`full` 会先输出基线和全部 LoRA 的当前组合，再按矩阵顺序为每条已启用 LoRA 输出其
-当前矩阵和六个分区隔离案例。
+测试控制器从 `LoRA权重记录` 自动读取矩阵中的 LoRA，并为每条 LoRA 显示独立的六区
+“最终总权重”。这些测试权重由控制器直接应用，不受加载器六区是否关闭、分区值是否为
+零或顶部倍率大小影响；例如控制器填写 `20`，对应案例的实际总权重和标签均为 `20`。
+`full` 会输出基线、加载器当前矩阵、全部 LoRA 的控制器六区组合，并按矩阵顺序输出每条
+LoRA 的控制器六区组合及六个分区隔离案例；只有一条 LoRA 时自动省略重复的单 LoRA
+组合格。`current_matrix` 和 `fixed_isolation_weight` 仅保留为后端兼容模式。
 
 ## 兼容性
 

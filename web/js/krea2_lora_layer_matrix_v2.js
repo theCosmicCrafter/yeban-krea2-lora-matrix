@@ -3,6 +3,7 @@ import { api } from "../../scripts/api.js";
 
 const FUNCTIONAL_LOADER_V2 = "Krea2LoraFunctionalMatrixLoaderV2";
 const FUNCTIONAL_POST_V3 = "Krea2LoraFunctionalMatrixPostAdjusterV3";
+const FUNCTIONAL_TEST_CONTROLLER_V1 = "Krea2LoraFunctionalMatrixTestControllerV1";
 const EXTENSION = "yeban.Krea2LoraLayerMatrixV2";
 const SEGMENT_VERSION = "krea2_dit_blocks_0_27_v1";
 const PAD = 10;
@@ -15,6 +16,7 @@ const EXECUTION_STATE_PROPERTY = "krea2_functional_last_execution";
 const EDITOR_STATE_PROPERTY = "krea2_functional_matrix_editor_v2";
 const PRESET_STATE_PROPERTY = "krea2_functional_matrix_presets_v2";
 const ENERGY_STATE_PROPERTY = "krea2_lora_energy_analysis_v1";
+const TEST_CONTROLLER_STATE_PROPERTY = "krea2_matrix_test_controller_v1";
 const MATRIX_MODE_WEIGHTED_MIX = "weighted_mix";
 const LAYERS = [
   "构图、布局", "人物姿势、物体形状", "画面层次关系", "体型、服装、物体外形",
@@ -709,6 +711,134 @@ class ExecutionStatusWidget {
     text(ctx, matched ? `执行状态：已同步 · ${current}` : `执行状态：当前 ${current} / 上次 ${executed}`, PAD + 12, y + 14);
     ctx.fillStyle = "#999"; text(ctx, "六区为实测作用倾向；有效权重 = 分配值 × 顶部倍率", PAD + 12, y + 35);
     ctx.restore();
+  }
+}
+
+const TEST_AREA_SHORT_LABELS = ["构图", "主体", "画风", "色光", "材质", "细节"];
+
+function normalizeTestTotalWeights(value) {
+  const raw = Array.isArray(value) ? value : [];
+  return FUNCTIONAL_AREAS.map((_, index) => {
+    const number = Number(raw[index] ?? 1);
+    return Number.isFinite(number) ? Math.max(0, Math.min(100, number)) : 1;
+  });
+}
+function parseTestControllerConfig(value) {
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : clone(value);
+    if (parsed && typeof parsed === "object") return parsed;
+  } catch (error) {
+    console.warn(`[${EXTENSION}] test controller config`, error);
+  }
+  return { version: 1, default_weights: [1, 1, 1, 1, 1, 1], loras: [] };
+}
+function testControllerConfigWidget(node) {
+  return (node.widgets || []).find(widget => widget.name === "test_matrix_config");
+}
+function hideTestControllerConfigWidget(node) {
+  const widget = testControllerConfigWidget(node);
+  if (!widget || widget._yebanHidden) return widget;
+  widget.computeSize = () => [0, 0];
+  widget.draw = () => {};
+  widget._yebanHidden = true;
+  return widget;
+}
+function testControllerKey(group, item) {
+  return `${group.id}/${item.id}`;
+}
+function testControllerSourceRows(node) {
+  const rows = [];
+  for (const group of upstreamGroups(node)) {
+    for (const item of group.loras || []) {
+      if (!item?.lora) continue;
+      rows.push({ group, item, key: testControllerKey(group, item) });
+    }
+  }
+  return rows;
+}
+function writeTestControllerConfig(node) {
+  const widget = hideTestControllerConfigWidget(node);
+  if (!widget) return;
+  const activeRows = (node.testControllerRows || []).map(row => ({
+    group_id: row.group.id,
+    lora_id: row.item.id,
+    lora: row.item.lora,
+    total_weights: normalizeTestTotalWeights(row.totalWeights),
+  }));
+  const activeIds = new Set(activeRows.map(row => `${row.group_id}/${row.lora_id}`));
+  const activeNames = new Set(activeRows.map(row => row.lora));
+  const inactiveRows = (node.testControllerStoredRows || []).filter(row =>
+    !activeIds.has(`${row.group_id}/${row.lora_id}`) && !activeNames.has(row.lora)
+  );
+  const config = {
+    version: 1,
+    default_weights: normalizeTestTotalWeights(node.testControllerDefaultWeights),
+    loras: [...activeRows, ...inactiveRows],
+  };
+  node.testControllerStoredRows = clone(config.loras);
+  widget.value = JSON.stringify(config);
+  node.properties ||= {};
+  node.properties[TEST_CONTROLLER_STATE_PROPERTY] = clone(config);
+}
+class TestControllerHeaderWidget {
+  constructor() { this.name = "test_controller_header"; this.type = "custom"; this.value = ""; this.options = { serialize: false }; }
+  computeSize() { return [0, 48]; }
+  draw(ctx, node, width, y) {
+    ctx.save(); ctx.textBaseline = "middle";
+    ctx.fillStyle = "#75d68a"; ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`;
+    text(ctx, `控制器测试权重 · 已读取 ${(node.testControllerRows || []).length} 条 LoRA`, PAD, y + 14);
+    ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`; ctx.fillStyle = "#aaa";
+    text(ctx, "下列数值为最终总权重，不受加载器六区开关和顶部倍率影响", PAD, y + 35);
+    ctx.restore();
+  }
+}
+class TestControllerLoraWidget {
+  constructor(row) {
+    this.name = `test_lora_${row.group.id}_${row.item.id}`;
+    this.type = "custom";
+    this.row = row;
+    this.value = "";
+    this.options = { serialize: false };
+    this.boxes = [];
+  }
+  computeSize() { return [0, 60]; }
+  draw(ctx, node, width, y) {
+    const cellWidth = (width - PAD * 2 - 5 * 5) / 6;
+    const file = String(this.row.item.lora || "LoRA").replaceAll("\\", "/").split("/").pop().replace(/\.safetensors$/i, "");
+    ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+    ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`;
+    text(ctx, `L${this.row.index} · ${file}`, PAD, y + 12);
+    ctx.font = `${Math.max(10, LiteGraph.NODE_TEXT_SIZE - 2)}px Arial`;
+    this.boxes = [];
+    for (let index = 0; index < 6; index += 1) {
+      const x = PAD + index * (cellWidth + 5);
+      const box = [x, y + 27, cellWidth, 25];
+      this.boxes.push(box);
+      ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR;
+      round(ctx, ...box);
+      ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+      text(ctx, TEST_AREA_SHORT_LABELS[index], x + 7, y + 39);
+      text(ctx, Number(this.row.totalWeights[index]).toFixed(2), x + cellWidth - 7, y + 39, "right");
+    }
+    ctx.restore();
+  }
+  mouse(event, pos, node) {
+    if (event.type !== "pointerdown") return false;
+    const index = this.boxes.findIndex(box => inside(pos, box));
+    if (index < 0) return false;
+    app.canvas.prompt(
+      `${FUNCTIONAL_AREAS[index].name} · 最终总权重`,
+      this.row.totalWeights[index],
+      value => {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return;
+        this.row.totalWeights[index] = Math.max(0, Math.min(100, number));
+        writeTestControllerConfig(node);
+        node.setDirtyCanvas?.(true, true);
+      },
+      event,
+    );
+    return true;
   }
 }
 class EnergyAnalysisWidget {
@@ -1414,6 +1544,88 @@ globalThis.__yebanKrea2MatrixPostSetup = setupPost;
 globalThis.__yebanKrea2MatrixPostRebuild = rebuildPost;
 globalThis.__yebanKrea2MatrixPostSync = syncPostValues;
 globalThis.__yebanKrea2MatrixPostConnectionAffectsGroups = postConnectionAffectsGroups;
+
+function testControllerSignature(node) {
+  return JSON.stringify(testControllerSourceRows(node).map(row => [row.key, row.item.lora]));
+}
+function rebuildTestController(node) {
+  const configWidget = hideTestControllerConfigWidget(node);
+  const sourceWidget = (node.widgets || []).find(widget => widget.name === "area_weight_source");
+  if (sourceWidget) sourceWidget.value = "controller_total_weights";
+  const serialized = parseTestControllerConfig(
+    configWidget?.value || node.properties?.[TEST_CONTROLLER_STATE_PROPERTY]
+  );
+  node.testControllerStoredRows = clone(serialized.loras || []);
+  const savedRows = new Map();
+  for (const row of serialized.loras || []) {
+    if (!row || typeof row !== "object") continue;
+    if (row.group_id && row.lora_id) savedRows.set(`${row.group_id}/${row.lora_id}`, row);
+    if (row.lora) savedRows.set(`lora:${row.lora}`, row);
+  }
+  for (const row of node.testControllerRows || []) {
+    savedRows.set(row.key, { total_weights: row.totalWeights });
+    if (row.item?.lora) savedRows.set(`lora:${row.item.lora}`, { total_weights: row.totalWeights });
+  }
+  node.testControllerDefaultWeights = normalizeTestTotalWeights(serialized.default_weights);
+  node.testControllerRows = testControllerSourceRows(node).map((row, index) => {
+    const saved = savedRows.get(row.key) || savedRows.get(`lora:${row.item.lora}`);
+    return {
+      ...row,
+      index: index + 1,
+      totalWeights: normalizeTestTotalWeights(saved?.total_weights || node.testControllerDefaultWeights),
+    };
+  });
+  const base = (node.widgets || []).filter(widget =>
+    !(widget instanceof TestControllerHeaderWidget)
+    && !(widget instanceof TestControllerLoraWidget)
+  );
+  node.widgets = base;
+  hideTestControllerConfigWidget(node);
+  node.addCustomWidget(new TestControllerHeaderWidget());
+  for (const row of node.testControllerRows) node.addCustomWidget(new TestControllerLoraWidget(row));
+  node._testControllerSignature = testControllerSignature(node);
+  writeTestControllerConfig(node);
+  node.setSize?.([760, Math.max(300, node.computeSize?.()[1] || 300)]);
+  node.setDirtyCanvas?.(true, true);
+}
+function scheduleTestControllerRebuild(node) {
+  if (node._testControllerRebuildQueued) return;
+  node._testControllerRebuildQueued = true;
+  requestAnimationFrame(() => {
+    node._testControllerRebuildQueued = false;
+    rebuildTestController(node);
+  });
+}
+function installTestController(type, data) {
+  if (data.name !== FUNCTIONAL_TEST_CONTROLLER_V1 || type.prototype._krea2MatrixTestController) return;
+  type.prototype._krea2MatrixTestController = true;
+  const created = type.prototype.onNodeCreated;
+  const configured = type.prototype.configure;
+  const connected = type.prototype.onConnectionsChange;
+  const draw = type.prototype.onDrawForeground;
+  const serialized = type.prototype.serialize;
+  type.prototype.onNodeCreated = function () {
+    created?.apply(this, arguments);
+    scheduleTestControllerRebuild(this);
+  };
+  type.prototype.configure = function (info) {
+    configured?.apply(this, arguments);
+    scheduleTestControllerRebuild(this);
+  };
+  type.prototype.onConnectionsChange = function () {
+    connected?.apply(this, arguments);
+    if (postConnectionAffectsGroups(this, arguments)) scheduleTestControllerRebuild(this);
+  };
+  type.prototype.onDrawForeground = function (ctx) {
+    draw?.apply(this, arguments);
+    if (this._testControllerSignature !== testControllerSignature(this)) scheduleTestControllerRebuild(this);
+  };
+  type.prototype.serialize = function () {
+    writeTestControllerConfig(this);
+    return serialized?.apply(this, arguments);
+  };
+}
+
 function installLoader(type, data) {
   if (data.name !== FUNCTIONAL_LOADER_V2 || type.prototype._krea2MatrixV2) return;
   type.prototype._krea2MatrixV2 = true;
@@ -1469,4 +1681,12 @@ function installPost(type, data) {
   type.prototype.onConnectionsChange = function () { connected?.apply(this, arguments); if (postConnectionAffectsGroups(this, arguments)) rebuildPost(this); else syncPostValues(this); globalThis.__yebanScheduleKrea2LoraRouteSync?.(); };
   type.prototype.onDrawForeground = function (ctx) { draw?.apply(this, arguments); };
 }
-app.registerExtension({ name: EXTENSION, setup() { void getLoras(); }, beforeRegisterNodeDef(type, data) { installLoader(type, data); installPost(type, data); } });
+app.registerExtension({
+  name: EXTENSION,
+  setup() { void getLoras(); },
+  beforeRegisterNodeDef(type, data) {
+    installLoader(type, data);
+    installPost(type, data);
+    installTestController(type, data);
+  },
+});

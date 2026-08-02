@@ -955,7 +955,18 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                     {"default": 64, "min": 1, "max": 256, "step": 1},
                 ),
                 "area_weight_source": (
-                    ["current_matrix", "fixed_isolation_weight"],
+                    [
+                        "controller_total_weights",
+                        "current_matrix",
+                        "fixed_isolation_weight",
+                    ],
+                ),
+                "test_matrix_config": (
+                    "STRING",
+                    {
+                        "default": '{"version":1,"default_weights":[1,1,1,1,1,1],"loras":[]}',
+                        "multiline": False,
+                    },
                 ),
             }
         }
@@ -1016,6 +1027,96 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
         return label if len(label) <= max_length else f"{label[:max_length - 1]}…"
 
     @classmethod
+    def _controller_test_config(cls, value):
+        try:
+            payload = json.loads(value) if isinstance(value, str) else copy.deepcopy(value)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            payload = {}
+        payload = payload if isinstance(payload, dict) else {}
+        default_weights = cls._controller_total_weights(payload.get("default_weights"))
+        rows = payload.get("loras") if isinstance(payload.get("loras"), list) else []
+        by_id, by_name = {}, {}
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            weights = cls._controller_total_weights(row.get("total_weights"))
+            group_id = str(row.get("group_id") or "")
+            lora_id = str(row.get("lora_id") or "")
+            lora_name = str(row.get("lora") or "")
+            if group_id and lora_id:
+                by_id[(group_id, lora_id)] = weights
+            if lora_name:
+                by_name[lora_name] = weights
+        return default_weights, by_id, by_name
+
+    @staticmethod
+    def _controller_total_weights(value):
+        raw = value if isinstance(value, (list, tuple)) else []
+        weights = []
+        for index in range(len(KREA2_FUNCTIONAL_AREAS)):
+            try:
+                weight = float(raw[index]) if index < len(raw) else 1.0
+            except (TypeError, ValueError):
+                weight = 1.0
+            weights.append(max(0.0, min(100.0, weight)))
+        return weights
+
+    @classmethod
+    def _expand_controller_total_weights(cls, value):
+        functional_weights = cls._controller_total_weights(value)
+        layer_weights = [0.0] * len(KREA2_LAYER_RANGES)
+        for functional_index, (_, segment_indexes) in enumerate(KREA2_FUNCTIONAL_AREAS):
+            for segment_index in segment_indexes:
+                layer_weights[segment_index] = functional_weights[functional_index]
+        return layer_weights
+
+    @classmethod
+    def _controller_weights_for_item(cls, group, item, config):
+        default_weights, by_id, by_name = config
+        return list(
+            by_id.get(
+                (str(group.get("id") or ""), str(item.get("id") or "")),
+                by_name.get(str(item.get("lora") or ""), default_weights),
+            )
+        )
+
+    @classmethod
+    def _prepare_controller_groups(
+        cls,
+        groups,
+        candidates,
+        config,
+        selected=None,
+        area_index=None,
+        disable_txtfusion=False,
+    ):
+        prepared = copy.deepcopy(groups)
+        candidate_keys = {
+            (str(group.get("id") or ""), str(item.get("id") or ""))
+            for group, item in candidates
+        }
+        selected_key = tuple(str(value or "") for value in selected) if selected else None
+        for group in prepared:
+            for item in group.get("loras", []):
+                key = (str(group.get("id") or ""), str(item.get("id") or ""))
+                enabled = key in candidate_keys and (selected_key is None or key == selected_key)
+                item["on"] = enabled
+                item["test_strength"] = 1.0 if enabled else 0.0
+                if not enabled:
+                    continue
+                weights = cls._controller_weights_for_item(group, item, config)
+                if area_index is not None:
+                    weights = [
+                        weight if index == area_index else 0.0
+                        for index, weight in enumerate(weights)
+                    ]
+                item["functional_weights"] = list(weights)
+                item["layer_weights"] = cls._expand_controller_total_weights(weights)
+                if disable_txtfusion:
+                    item["txtfusion_mode"] = TXTFUSION_MODE_OFF
+        return prepared
+
+    @classmethod
     def _prepare_groups(cls, groups, selected=None, area_index=None, area_weight=1.0, disable_txtfusion=False):
         prepared = copy.deepcopy(groups)
         selected_group_id = selected[0] if selected else None
@@ -1072,7 +1173,8 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
         isolation_weight=1.0,
         disable_txtfusion_for_area=True,
         max_cases=64,
-        area_weight_source="current_matrix",
+        area_weight_source="controller_total_weights",
+        test_matrix_config='{"version":1,"default_weights":[1,1,1,1,1,1],"loras":[]}',
     ):
         stacks, groups, merged_base_model = self._merge_input_stacks([LoRA权重记录])
         if not stacks:
@@ -1084,9 +1186,14 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
             plan = "full"
         isolation_weight = max(0.0, min(10.0, float(isolation_weight)))
         max_cases = max(1, min(256, int(max_cases)))
-        area_weight_source = str(area_weight_source or "current_matrix").strip().lower()
-        if area_weight_source not in {"current_matrix", "fixed_isolation_weight"}:
-            area_weight_source = "current_matrix"
+        area_weight_source = str(area_weight_source or "controller_total_weights").strip().lower()
+        if area_weight_source not in {
+            "controller_total_weights",
+            "current_matrix",
+            "fixed_isolation_weight",
+        }:
+            area_weight_source = "controller_total_weights"
+        controller_config = self._controller_test_config(test_matrix_config)
         base_model = merged_base_model or model
         source_hash = str(LoRA权重记录.get("config_hash") or "")
 
@@ -1104,8 +1211,9 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
         if plan != "areas_only":
             specs.append({"type": "baseline"})
             specs.append({"type": "current"})
+            specs.append({"type": "controller_all"})
         for lora_index, (group, item) in enumerate(candidates, start=1):
-            if plan in {"full", "quick"}:
+            if plan in {"full", "quick"} and len(candidates) > 1:
                 specs.append(
                     {
                         "type": "lora",
@@ -1148,6 +1256,14 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
             elif case_type == "current":
                 case_groups = self._prepare_groups(groups)
                 label = f"{index + 1:02d} 全部LoRA | 当前矩阵"
+            elif case_type == "controller_all":
+                case_groups = self._prepare_controller_groups(
+                    groups,
+                    candidates,
+                    controller_config,
+                    disable_txtfusion=bool(disable_txtfusion_for_area),
+                )
+                label = f"{index + 1:02d} 全部LoRA | 控制器六区"
             else:
                 source_group = spec["group"]
                 source_item = spec["item"]
@@ -1165,9 +1281,15 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                     }
                 )
                 if case_type == "lora":
-                    case_groups = self._prepare_groups(groups, selected=selected)
+                    case_groups = self._prepare_controller_groups(
+                        groups,
+                        candidates,
+                        controller_config,
+                        selected=selected,
+                        disable_txtfusion=bool(disable_txtfusion_for_area),
+                    )
                     label = (
-                        f"{index + 1:02d} L{lora_index} {short_lora_label} | 当前矩阵"
+                        f"{index + 1:02d} L{lora_index} {short_lora_label} | 控制器六区"
                     )
                 else:
                     area_index = spec["area_index"]
@@ -1178,18 +1300,34 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                         for block in KREA2_LAYER_RANGES[segment_index][1]
                     ]
                     matrix_weight = self._area_matrix_weight(source_item, area_index)
-                    area_weight = (
-                        matrix_weight
-                        if area_weight_source == "current_matrix"
-                        else isolation_weight
+                    controller_weights = self._controller_weights_for_item(
+                        source_group, source_item, controller_config
                     )
-                    case_groups = self._prepare_groups(
-                        groups,
-                        selected=selected,
-                        area_index=area_index,
-                        area_weight=area_weight,
-                        disable_txtfusion=bool(disable_txtfusion_for_area),
-                    )
+                    if area_weight_source == "controller_total_weights":
+                        area_weight = controller_weights[area_index]
+                        test_strength = 1.0
+                        case_groups = self._prepare_controller_groups(
+                            groups,
+                            candidates,
+                            controller_config,
+                            selected=selected,
+                            area_index=area_index,
+                            disable_txtfusion=bool(disable_txtfusion_for_area),
+                        )
+                    else:
+                        area_weight = (
+                            matrix_weight
+                            if area_weight_source == "current_matrix"
+                            else isolation_weight
+                        )
+                        test_strength = top_strength
+                        case_groups = self._prepare_groups(
+                            groups,
+                            selected=selected,
+                            area_index=area_index,
+                            area_weight=area_weight,
+                            disable_txtfusion=bool(disable_txtfusion_for_area),
+                        )
                     details.update(
                         {
                             "area_index": area_index,
@@ -1200,7 +1338,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                             "area_weight_source": area_weight_source,
                             "matrix_weight": matrix_weight,
                             "applied_area_weight": area_weight,
-                            "effective_weight": top_strength * area_weight,
+                            "effective_weight": test_strength * area_weight,
                             "txtfusion_mode": (
                                 TXTFUSION_MODE_OFF
                                 if disable_txtfusion_for_area
@@ -1210,7 +1348,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                     )
                     label = (
                         f"{index + 1:02d} L{lora_index} {area_name} | "
-                        f"{blocks[0]}-{blocks[-1]} | 总 {top_strength * area_weight:.2f}"
+                        f"{blocks[0]}-{blocks[-1]} | 总 {test_strength * area_weight:.2f}"
                     )
             patched_model, _, _, _ = self._apply_matrix_loras(
                 base_model, case_groups, "test_strength"

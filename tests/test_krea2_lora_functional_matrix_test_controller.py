@@ -65,7 +65,10 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
             "isolation_weight": 1.0,
             "disable_txtfusion_for_area": True,
             "max_cases": 64,
-            "area_weight_source": "current_matrix",
+            "area_weight_source": "controller_total_weights",
+            "test_matrix_config": json.dumps(
+                {"version": 1, "default_weights": [1.0] * 6, "loras": []}
+            ),
         }
         defaults.update(kwargs)
         return self.controller.build_cases(
@@ -91,8 +94,8 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(cells_per_grid, 6)
         self.assertEqual(labels[0], "01 基线 | LoRA全关")
         self.assertEqual(labels[1], "02 全部LoRA | 当前矩阵")
-        self.assertEqual(labels[2], "03 L1 A | 当前矩阵")
-        self.assertEqual(labels[3], "04 L1 构图形体 | 0-3 | 总 0.50")
+        self.assertEqual(labels[2], "03 全部LoRA | 控制器六区")
+        self.assertEqual(labels[3], "04 L1 构图形体 | 0-3 | 总 1.00")
 
     def test_current_case_uses_post_strength_without_double_patching(self):
         self._run(test_plan="quick")
@@ -132,12 +135,12 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
             test_plan="quick",
             include_disabled_loras=True,
         )
-        disabled_case = self.captured[3][0]["loras"][1]
+        disabled_case = self.captured[4][0]["loras"][1]
 
-        self.assertEqual(count, 4)
-        self.assertEqual(labels[3], "04 L2 B | 当前矩阵")
+        self.assertEqual(count, 5)
+        self.assertEqual(labels[4], "05 L2 B | 控制器六区")
         self.assertTrue(disabled_case["on"])
-        self.assertEqual(disabled_case["test_strength"], 0.8)
+        self.assertEqual(disabled_case["test_strength"], 1.0)
 
     def test_areas_only_plan_returns_exactly_six_cases_per_active_lora(self):
         _, labels, _, count, columns, cells_per_grid = self._run(
@@ -145,8 +148,8 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         )
 
         self.assertEqual(count, 6)
-        self.assertEqual(labels[0], "01 L1 构图形体 | 0-3 | 总 0.50")
-        self.assertEqual(labels[-1], "06 L1 细节质感 | 21-27 | 总 0.50")
+        self.assertEqual(labels[0], "01 L1 构图形体 | 0-3 | 总 1.00")
+        self.assertEqual(labels[-1], "06 L1 细节质感 | 21-27 | 总 1.00")
         self.assertEqual(columns, 6)
         self.assertEqual(cells_per_grid, 6)
 
@@ -219,11 +222,53 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
             area_weight_source="current_matrix",
         )
 
-        self.assertEqual(count, 16)
-        self.assertEqual(labels[2], "03 L1 A | 当前矩阵")
-        self.assertEqual(labels[8], "09 L1 细节质感 | 21-27 | 总 0.50")
-        self.assertEqual(labels[9], "10 L2 B | 当前矩阵")
-        self.assertEqual(labels[15], "16 L2 细节质感 | 21-27 | 总 0.40")
+        self.assertEqual(count, 17)
+        self.assertEqual(labels[2], "03 全部LoRA | 控制器六区")
+        self.assertEqual(labels[3], "04 L1 A | 控制器六区")
+        self.assertEqual(labels[9], "10 L1 细节质感 | 21-27 | 总 0.50")
+        self.assertEqual(labels[10], "11 L2 B | 控制器六区")
+        self.assertEqual(labels[16], "17 L2 细节质感 | 21-27 | 总 0.40")
+
+    def test_controller_totals_ignore_loader_area_weights_and_top_strength(self):
+        stack = self._stack()
+        item = stack["groups"][0]["loras"][0]
+        item["post_strength"] = 2.0
+        item["functional_weights"] = [0.0] * 6
+        item["layer_weights"] = [0.0] * 12
+        config = {
+            "version": 1,
+            "default_weights": [1.0] * 6,
+            "loras": [
+                {
+                    "group_id": "main",
+                    "lora_id": "a",
+                    "lora": "Krea2\\A.safetensors",
+                    "total_weights": [3.0, 5.0, 20.0, 7.0, 9.0, 11.0],
+                }
+            ],
+        }
+
+        _, labels, snapshots, _, _, _ = self.controller.build_cases(
+            self.base_model,
+            stack,
+            test_plan="full",
+            include_disabled_loras=False,
+            isolation_weight=1.0,
+            disable_txtfusion_for_area=True,
+            max_cases=64,
+            area_weight_source="controller_total_weights",
+            test_matrix_config=json.dumps(config),
+        )
+
+        controller_all = self.captured[2][0]["loras"][0]
+        area_three = self.captured[5][0]["loras"][0]
+        snapshot = json.loads(snapshots[5])
+        self.assertEqual(controller_all["test_strength"], 1.0)
+        self.assertEqual(controller_all["functional_weights"], config["loras"][0]["total_weights"])
+        self.assertEqual(area_three["test_strength"], 1.0)
+        self.assertEqual(area_three["functional_weights"], [0, 0, 20.0, 0, 0, 0])
+        self.assertEqual(labels[5], "06 L1 画风笔触 | 8-11 | 总 20.00")
+        self.assertEqual(snapshot["details"]["effective_weight"], 20.0)
 
 
 if __name__ == "__main__":
