@@ -815,7 +815,7 @@ class TestControllerLoraWidget {
       const box = [x, y + 27, cellWidth, 25];
       this.boxes.push(box);
       ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR;
-      round(ctx, ...box);
+      rect(ctx, ...box);
       ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
       text(ctx, TEST_AREA_SHORT_LABELS[index], x + 7, y + 39);
       text(ctx, Number(this.row.totalWeights[index]).toFixed(2), x + cellWidth - 7, y + 39, "right");
