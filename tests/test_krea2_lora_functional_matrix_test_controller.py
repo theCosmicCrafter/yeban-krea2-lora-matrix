@@ -87,10 +87,10 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(len(snapshots), count)
         self.assertEqual(columns, 6)
         self.assertEqual(cells_per_grid, 6)
-        self.assertTrue(labels[0].startswith("[BASE]"))
-        self.assertTrue(labels[1].startswith("[CURRENT]"))
-        self.assertTrue(labels[2].startswith("[LORA]"))
-        self.assertTrue(labels[3].startswith("[AREA]"))
+        self.assertEqual(labels[0], "01 基线 | LoRA全关")
+        self.assertEqual(labels[1], "02 当前矩阵")
+        self.assertEqual(labels[2], "03 LoRA整体 | 当前六区")
+        self.assertEqual(labels[3], "04 构图形体 | 0-3 | 总 0.50")
 
     def test_current_case_uses_post_strength_without_double_patching(self):
         self._run(test_plan="quick")
@@ -113,6 +113,7 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(area_a["txtfusion_mode"], "off")
         self.assertEqual(snapshot["case_type"], "area")
         self.assertEqual(snapshot["details"]["blocks"], [0, 1, 2, 3])
+        self.assertEqual(snapshot["details"]["effective_weight"], 0.625)
         self.assertEqual(snapshot["details"]["txtfusion_mode"], "off")
         self.assertEqual(snapshot["source_config_hash"], "source123")
         self.assertEqual(len(snapshot["case_hash"]), 8)
@@ -125,7 +126,7 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         disabled_case = self.captured[3][0]["loras"][1]
 
         self.assertEqual(count, 4)
-        self.assertIn("B", labels[3])
+        self.assertEqual(labels[3], "04 LoRA整体 | 当前六区")
         self.assertTrue(disabled_case["on"])
         self.assertEqual(disabled_case["test_strength"], 0.8)
 
@@ -135,7 +136,8 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         )
 
         self.assertEqual(count, 6)
-        self.assertTrue(all(label.startswith("[AREA]") for label in labels))
+        self.assertEqual(labels[0], "01 构图形体 | 0-3 | 总 0.50")
+        self.assertEqual(labels[-1], "06 细节质感 | 21-27 | 总 0.50")
         self.assertEqual(columns, 6)
         self.assertEqual(cells_per_grid, 6)
 

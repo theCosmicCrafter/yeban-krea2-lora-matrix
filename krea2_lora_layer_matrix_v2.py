@@ -1105,15 +1105,14 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                         item["on"] = False
                         item["test_strength"] = 0.0
                         item["txtfusion_mode"] = TXTFUSION_MODE_OFF
-                label = "[BASE] Base model | all LoRAs off"
+                label = f"{index + 1:02d} 基线 | LoRA全关"
             elif case_type == "current":
                 case_groups = self._prepare_groups(groups)
-                label = f"[CURRENT] Current matrix | {source_hash or 'no hash'}"
+                label = f"{index + 1:02d} 当前矩阵"
             else:
                 source_group = spec["group"]
                 source_item = spec["item"]
                 selected = (source_group["id"], source_item["id"])
-                lora_label = self._lora_label(source_item)
                 top_strength = self._isolation_test_strength(source_item)
                 details.update(
                     {
@@ -1126,10 +1125,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                 )
                 if case_type == "lora":
                     case_groups = self._prepare_groups(groups, selected=selected)
-                    label = (
-                        f"[LORA] {source_group['title']} / {lora_label} | "
-                        f"top {top_strength:.2f}"
-                    )
+                    label = f"{index + 1:02d} LoRA整体 | 当前六区"
                 else:
                     area_index = spec["area_index"]
                     area_name, segment_indexes = KREA2_FUNCTIONAL_AREAS[area_index]
@@ -1152,6 +1148,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                             "segments": list(segment_indexes),
                             "blocks": blocks,
                             "isolation_weight": isolation_weight,
+                            "effective_weight": top_strength * isolation_weight,
                             "txtfusion_mode": (
                                 TXTFUSION_MODE_OFF
                                 if disable_txtfusion_for_area
@@ -1160,9 +1157,8 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                         }
                     )
                     label = (
-                        f"[AREA] {source_group['title']} / {lora_label} / {area_name} | "
-                        f"blocks {blocks[0]}-{blocks[-1]} | cell {isolation_weight:.2f} | "
-                        f"txtfusion {'off' if disable_txtfusion_for_area else 'keep'}"
+                        f"{index + 1:02d} {area_name} | {blocks[0]}-{blocks[-1]} | "
+                        f"总 {top_strength * isolation_weight:.2f}"
                     )
             patched_model, _, _, _ = self._apply_matrix_loras(
                 base_model, case_groups, "test_strength"
