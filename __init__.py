@@ -32,7 +32,6 @@ TEST_NODES = {
     "Krea2LoraFunctionalMatrixTestControllerV1",
     "YebanKrea2LoraTestMatrix",
     "YebanLoraTestXYZGrid",
-    "YebanLoraTestFullXYZGrid",
 }
 
 for node_id in CONTROL_NODES:

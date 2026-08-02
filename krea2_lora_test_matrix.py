@@ -163,62 +163,12 @@ class YebanLoraTestXYZGrid:
         return (grid.unsqueeze(0),)
 
 
-class YebanLoraTestFullXYZGrid:
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "images": ("IMAGE",),
-                "cell_labels": ("STRING", {"forceInput": True}),
-                "columns": ("INT", {"forceInput": True, "min": 1, "max": 16}),
-                "label_height": ("INT", {"default": 44, "min": 1, "max": 120}),
-            }
-        }
-
-    RETURN_TYPES = ("IMAGE",)
-    RETURN_NAMES = ("xyz_grid",)
-    INPUT_IS_LIST = True
-    FUNCTION = "compose"
-    CATEGORY = "夜半/Krea2/LoRA测试"
-
-    def compose(self, images, cell_labels, columns, label_height):
-        columns = int(columns[0] if isinstance(columns, list) else columns)
-        label_height = int(label_height[0] if isinstance(label_height, list) else label_height)
-        tensors = []
-        for item in images:
-            if isinstance(item, torch.Tensor):
-                tensors.extend([frame for frame in item])
-        labels = [str(x) for x in cell_labels]
-        if not tensors:
-            raise ValueError("No images received for full XYZ grid")
-
-        width = max(int(t.shape[1]) for t in tensors)
-        height = max(int(t.shape[0]) for t in tensors)
-        rows = (len(tensors) + columns - 1) // columns
-        font = _load_label_font(label_height)
-        canvas = Image.new("RGB", (columns * width, rows * (height + label_height)), "#151515")
-        draw = ImageDraw.Draw(canvas)
-        for index, tensor in enumerate(tensors):
-            array = (tensor.detach().cpu().clamp(0, 1).numpy() * 255).astype("uint8")
-            image = Image.fromarray(array, "RGB")
-            x = (index % columns) * width
-            y = (index // columns) * (height + label_height)
-            canvas.paste(image, (x, y))
-            label = labels[index] if index < len(labels) else f"cell {index + 1}"
-            draw.text((x + 8, y + height + 8), label, fill="white", font=font)
-
-        grid = torch.from_numpy(np.array(canvas).astype("float32") / 255.0)
-        return (grid.unsqueeze(0),)
-
-
 NODE_CLASS_MAPPINGS = {
     "YebanKrea2LoraTestMatrix": YebanKrea2LoraTestMatrix,
     "YebanLoraTestXYZGrid": YebanLoraTestXYZGrid,
-    "YebanLoraTestFullXYZGrid": YebanLoraTestFullXYZGrid,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
     "YebanKrea2LoraTestMatrix": "夜半-Krea2 LoRA 测试矩阵",
     "YebanLoraTestXYZGrid": "夜半-LoRA XYZ 对比图",
-    "YebanLoraTestFullXYZGrid": "夜半-LoRA 完整 XYZ 总表",
 }
