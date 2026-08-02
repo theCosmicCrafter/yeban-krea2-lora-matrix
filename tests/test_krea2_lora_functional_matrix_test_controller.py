@@ -39,6 +39,7 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
                             "normalized_strength": 1.0,
                             "post_strength": 0.5,
                             "layer_weights": [1.0] * 12,
+                            "functional_weights": [1.0] * 6,
                             "txtfusion_mode": "average",
                         },
                         {
@@ -64,6 +65,7 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
             "isolation_weight": 1.0,
             "disable_txtfusion_for_area": True,
             "max_cases": 64,
+            "area_weight_source": "current_matrix",
         }
         defaults.update(kwargs)
         return self.controller.build_cases(
@@ -88,9 +90,9 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(columns, 6)
         self.assertEqual(cells_per_grid, 6)
         self.assertEqual(labels[0], "01 基线 | LoRA全关")
-        self.assertEqual(labels[1], "02 当前矩阵")
-        self.assertEqual(labels[2], "03 LoRA整体 | 当前六区")
-        self.assertEqual(labels[3], "04 构图形体 | 0-3 | 总 0.50")
+        self.assertEqual(labels[1], "02 全部LoRA | 当前矩阵")
+        self.assertEqual(labels[2], "03 L1 A | 当前矩阵")
+        self.assertEqual(labels[3], "04 L1 构图形体 | 0-3 | 总 0.50")
 
     def test_current_case_uses_post_strength_without_double_patching(self):
         self._run(test_plan="quick")
@@ -101,7 +103,10 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertFalse(current_b["on"])
 
     def test_area_case_isolates_one_lora_one_area_and_disables_txtfusion(self):
-        _, _, snapshots, _, _, _ = self._run(isolation_weight=1.25)
+        _, _, snapshots, _, _, _ = self._run(
+            isolation_weight=1.25,
+            area_weight_source="fixed_isolation_weight",
+        )
         area_a, area_b = self.captured[3][0]["loras"]
         snapshot = json.loads(snapshots[3])
 
@@ -114,6 +119,10 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(snapshot["case_type"], "area")
         self.assertEqual(snapshot["details"]["blocks"], [0, 1, 2, 3])
         self.assertEqual(snapshot["details"]["effective_weight"], 0.625)
+        self.assertEqual(
+            snapshot["details"]["area_weight_source"],
+            "fixed_isolation_weight",
+        )
         self.assertEqual(snapshot["details"]["txtfusion_mode"], "off")
         self.assertEqual(snapshot["source_config_hash"], "source123")
         self.assertEqual(len(snapshot["case_hash"]), 8)
@@ -126,7 +135,7 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         disabled_case = self.captured[3][0]["loras"][1]
 
         self.assertEqual(count, 4)
-        self.assertEqual(labels[3], "04 LoRA整体 | 当前六区")
+        self.assertEqual(labels[3], "04 L2 B | 当前矩阵")
         self.assertTrue(disabled_case["on"])
         self.assertEqual(disabled_case["test_strength"], 0.8)
 
@@ -136,8 +145,8 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         )
 
         self.assertEqual(count, 6)
-        self.assertEqual(labels[0], "01 构图形体 | 0-3 | 总 0.50")
-        self.assertEqual(labels[-1], "06 细节质感 | 21-27 | 总 0.50")
+        self.assertEqual(labels[0], "01 L1 构图形体 | 0-3 | 总 0.50")
+        self.assertEqual(labels[-1], "06 L1 细节质感 | 21-27 | 总 0.50")
         self.assertEqual(columns, 6)
         self.assertEqual(cells_per_grid, 6)
 
@@ -145,6 +154,76 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "creates 9 cases"):
             self._run(max_cases=8)
         self.assertEqual(self.captured, [])
+
+    def test_current_matrix_area_uses_matrix_value_and_reports_total_weight(self):
+        stack = self._stack()
+        stack["groups"][0]["loras"][0]["functional_weights"] = [
+            0.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+        ]
+        stack["groups"][0]["loras"][0]["layer_weights"] = [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            10.0,
+            10.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+        ]
+        stack["groups"][0]["loras"][0]["post_strength"] = 2.0
+
+        models, labels, snapshots, _, _, _ = self.controller.build_cases(
+            self.base_model,
+            stack,
+            test_plan="full",
+            include_disabled_loras=False,
+            isolation_weight=1.0,
+            disable_txtfusion_for_area=True,
+            max_cases=64,
+            area_weight_source="current_matrix",
+        )
+
+        area_groups = self.captured[5]
+        area_item = area_groups[0]["loras"][0]
+        snapshot = json.loads(snapshots[5])
+        self.assertEqual(models[5], "case_6")
+        self.assertEqual(area_item["functional_weights"], [0, 0, 10.0, 0, 0, 0])
+        self.assertEqual(area_item["test_strength"], 2.0)
+        self.assertEqual(labels[5], "06 L1 画风笔触 | 8-11 | 总 20.00")
+        self.assertEqual(snapshot["details"]["matrix_weight"], 10.0)
+        self.assertEqual(snapshot["details"]["effective_weight"], 20.0)
+
+    def test_full_plan_groups_every_enabled_lora_with_its_six_areas(self):
+        stack = self._stack()
+        second = stack["groups"][0]["loras"][1]
+        second["on"] = True
+        second["post_strength"] = 0.8
+
+        _, labels, _, count, _, _ = self.controller.build_cases(
+            self.base_model,
+            stack,
+            test_plan="full",
+            include_disabled_loras=False,
+            isolation_weight=1.0,
+            disable_txtfusion_for_area=True,
+            max_cases=64,
+            area_weight_source="current_matrix",
+        )
+
+        self.assertEqual(count, 16)
+        self.assertEqual(labels[2], "03 L1 A | 当前矩阵")
+        self.assertEqual(labels[8], "09 L1 细节质感 | 21-27 | 总 0.50")
+        self.assertEqual(labels[9], "10 L2 B | 当前矩阵")
+        self.assertEqual(labels[15], "16 L2 细节质感 | 21-27 | 总 0.40")
 
 
 if __name__ == "__main__":
