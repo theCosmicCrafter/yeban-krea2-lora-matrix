@@ -37,16 +37,40 @@ LoRA 自身的 DiT 增量有多少集中在对应 blocks；同一个 LoRA 的六
 
 ### Comfy Registry / ComfyUI Manager
 
-Registry 发布后，搜索 `Yeban Krea2 LoRA Matrix` 安装。
+这是推荐的安装方式：
 
-### Git
+1. 在 ComfyUI 中打开 **Manager**。
+2. 搜索 `Yeban Krea2 LoRA Matrix`。
+3. 点击安装，完成后重启 ComfyUI。
+
+### Git（手动安装）
+
+当无法使用 Manager 时，在 ComfyUI 根目录执行：
 
 ```bash
 cd ComfyUI/custom_nodes
 git clone https://github.com/wsq194/yeban-krea2-lora-matrix.git Yeban_Krea2_Lora_Matrix
 ```
 
-安装后重启 ComfyUI。请不要与旧版 `My_Custom_Nodes` 中的同 ID Krea2 节点同时安装。
+安装完成后重启 ComfyUI。后续更新时，进入 `Yeban_Krea2_Lora_Matrix` 目录执行 `git pull`，再重启
+ComfyUI。已通过 Manager 安装的用户不需要再执行 Git 安装。
+
+## 使用前准备
+
+- 本插件只用于 Krea2 架构的模型与 LoRA；请在工作流中加载可用的 Krea2 UNET、文本编码器和 VAE。
+- 将自己的 Krea2 LoRA 放入 ComfyUI 的 LoRA 模型目录，再在六区加载器中选择它。
+- 示例工作流保存的是作者本机的模型与 LoRA 文件名，不会随插件下载；缺少的文件请替换为本机对应的
+  Krea2 模型或 LoRA。
+
+## 快速开始
+
+1. 添加 `Krea2LoraFunctionalMatrixLoaderV2`，将 Krea2 `MODEL` 接入其 `model` 输入。
+2. 在节点的 LoRA 矩阵中添加并启用你的 LoRA，先设置顶部 LoRA 倍率，再为六个区域分配权重。
+3. 将加载器输出的 `MODEL` 接到原有 Krea2 采样链；`LoRA权重记录` 可接到后置调节器或测试控制器。
+4. 建议先固定 seed、提示词、参考图与采样参数，再逐次调整一个区域，以便判断真实影响。
+
+六区表示经过测试归纳的操作性作用倾向，不是 Krea2 官方定义的语义分层。不同 LoRA 的有效区域和
+合适权重可能不同，应以自己的固定条件对照结果为准。
 
 ## 基本接线
 
@@ -62,8 +86,8 @@ git clone https://github.com/wsq194/yeban-krea2-lora-matrix.git Yeban_Krea2_Lora
 
 [`examples/krea2-layer-control-workflow.json`](examples/krea2-layer-control-workflow.json) 包含四组已完成的
 Krea2 对照：未启用、直接使用 LoRA、六区分层控制，以及控制器生成的分区测试网格。工作流使用
-`Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors`，请在导入前将对应 LoRA 放入
-`models/loras/Krea2/`；基础模型、文本编码器和 VAE 也应替换为本机可用的 Krea2 版本。
+`Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors` 作为演示 LoRA；该文件不随插件提供。
+导入后，请把所有缺失的模型和 LoRA 替换为本机可用的 Krea2 文件。
 
 所有对照均固定提示词、参考图、seed、latent 尺寸和采样参数；只有 LoRA 的加载方式或分区权重
 发生变化。可直接下载并导入[完整工作流](examples/krea2-layer-control-workflow.json)复现。
@@ -102,7 +126,8 @@ Krea2 对照：未启用、直接使用 LoRA、六区分层控制，以及控制
 </p>
 
 > 该示例 LoRA 在此测试条件下需要较高权重才能呈现最佳效果，因此“直接使用”和测试控制器均设为
-> `20`。这是此 LoRA 的推荐示例值，并不是其他 LoRA 的通用默认值。
+> `20`。这是此 LoRA 的推荐示例值，并不是其他 LoRA 的通用默认值；使用其他 LoRA 时建议从较低
+> 权重开始，在固定条件下逐步测试。
 
 测试控制器从 `LoRA权重记录` 自动读取矩阵中的 LoRA，并为每条 LoRA 显示独立的六区
 “最终总权重”。这些测试权重由控制器直接应用，不受加载器六区是否关闭、分区值是否为
@@ -113,7 +138,7 @@ Krea2 对照：未启用、直接使用 LoRA、六区分层控制，以及控制
 LoRA 的控制器六区组合及六个分区隔离案例；只有一条 LoRA 时自动省略重复的单 LoRA
 组合格。`current_matrix` 和 `fixed_isolation_weight` 仅保留为后端兼容模式。
 
-## 兼容性
+## 已验证环境
 
 当前已验证：
 
@@ -122,7 +147,7 @@ LoRA 的控制器六区组合及六个分区隔离案例；只有一条 LoRA 时
 - Python `3.12`
 - Windows + NVIDIA CUDA
 
-其他系统和 ComfyUI 版本欢迎测试反馈。
+其他系统和 ComfyUI 版本尚未在本仓库完成验证，欢迎反馈兼容性结果。
 
 ## License
 
