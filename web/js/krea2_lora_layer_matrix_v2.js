@@ -730,7 +730,7 @@ function parseTestControllerConfig(value) {
   } catch (error) {
     console.warn(`[${EXTENSION}] test controller config`, error);
   }
-  return { version: 1, default_weights: [1, 1, 1, 1, 1, 1], loras: [] };
+  return { version: 2, default_weights: [1, 1, 1, 1, 1, 1], loras: [] };
 }
 function testControllerConfigWidget(node) {
   return (node.widgets || []).find(widget => widget.name === "test_matrix_config");
@@ -763,6 +763,8 @@ function writeTestControllerConfig(node) {
     group_id: row.group.id,
     lora_id: row.item.id,
     lora: row.item.lora,
+    uniform_enabled: row.uniformEnabled === true,
+    uniform_total_weight: Math.max(0, Math.min(100, Number(row.uniformTotalWeight) || 0)),
     total_weights: normalizeTestTotalWeights(row.totalWeights),
   }));
   const activeIds = new Set(activeRows.map(row => `${row.group_id}/${row.lora_id}`));
@@ -771,7 +773,7 @@ function writeTestControllerConfig(node) {
     !activeIds.has(`${row.group_id}/${row.lora_id}`) && !activeNames.has(row.lora)
   );
   const config = {
-    version: 1,
+    version: 2,
     default_weights: normalizeTestTotalWeights(node.testControllerDefaultWeights),
     loras: [...activeRows, ...inactiveRows],
   };
@@ -800,6 +802,8 @@ class TestControllerLoraWidget {
     this.value = "";
     this.options = { serialize: false };
     this.boxes = [];
+    this.uniformToggleBox = null;
+    this.uniformWeightBox = null;
   }
   computeSize() { return [0, 60]; }
   draw(ctx, node, width, y) {
@@ -808,15 +812,28 @@ class TestControllerLoraWidget {
     ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
     ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`;
     text(ctx, `L${this.row.index} · ${file}`, PAD, y + 12);
+    this.uniformToggleBox = [width - PAD - 230, y + 1, 90, 22];
+    this.uniformWeightBox = [width - PAD - 134, y + 1, 134, 22];
+    ctx.fillStyle = this.row.uniformEnabled ? "#315f43" : LiteGraph.WIDGET_BGCOLOR;
+    ctx.strokeStyle = this.row.uniformEnabled ? "#75d68a" : LiteGraph.WIDGET_OUTLINE_COLOR;
+    rect(ctx, ...this.uniformToggleBox);
+    ctx.fillStyle = this.row.uniformEnabled ? "#a8e8b7" : LiteGraph.WIDGET_TEXT_COLOR;
+    text(ctx, `每层统一 ${this.row.uniformEnabled ? "开" : "关"}`, this.uniformToggleBox[0] + 8, y + 12);
+    ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR;
+    rect(ctx, ...this.uniformWeightBox);
+    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+    text(ctx, "总权重", this.uniformWeightBox[0] + 8, y + 12);
+    text(ctx, Number(this.row.uniformTotalWeight).toFixed(2), width - PAD - 8, y + 12, "right");
     ctx.font = `${Math.max(10, LiteGraph.NODE_TEXT_SIZE - 2)}px Arial`;
     this.boxes = [];
     for (let index = 0; index < 6; index += 1) {
       const x = PAD + index * (cellWidth + 5);
       const box = [x, y + 27, cellWidth, 25];
       this.boxes.push(box);
-      ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR;
+      ctx.fillStyle = this.row.uniformEnabled ? "#222" : LiteGraph.WIDGET_BGCOLOR;
+      ctx.strokeStyle = this.row.uniformEnabled ? "#444" : LiteGraph.WIDGET_OUTLINE_COLOR;
       rect(ctx, ...box);
-      ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
+      ctx.fillStyle = this.row.uniformEnabled ? "#666" : LiteGraph.WIDGET_TEXT_COLOR;
       text(ctx, TEST_AREA_SHORT_LABELS[index], x + 7, y + 39);
       text(ctx, Number(this.row.totalWeights[index]).toFixed(2), x + cellWidth - 7, y + 39, "right");
     }
@@ -824,8 +841,30 @@ class TestControllerLoraWidget {
   }
   mouse(event, pos, node) {
     if (event.type !== "pointerdown") return false;
+    if (inside(pos, this.uniformToggleBox)) {
+      this.row.uniformEnabled = !this.row.uniformEnabled;
+      writeTestControllerConfig(node);
+      node.setDirtyCanvas?.(true, true);
+      return true;
+    }
+    if (inside(pos, this.uniformWeightBox)) {
+      app.canvas.prompt(
+        "每层统一最终总权重",
+        this.row.uniformTotalWeight,
+        value => {
+          const number = Number(value);
+          if (!Number.isFinite(number)) return;
+          this.row.uniformTotalWeight = Math.max(0, Math.min(100, number));
+          writeTestControllerConfig(node);
+          node.setDirtyCanvas?.(true, true);
+        },
+        event,
+      );
+      return true;
+    }
     const index = this.boxes.findIndex(box => inside(pos, box));
     if (index < 0) return false;
+    if (this.row.uniformEnabled) return true;
     app.canvas.prompt(
       `${FUNCTIONAL_AREAS[index].name} · 最终总权重`,
       this.row.totalWeights[index],
@@ -1563,8 +1602,13 @@ function rebuildTestController(node) {
     if (row.lora) savedRows.set(`lora:${row.lora}`, row);
   }
   for (const row of node.testControllerRows || []) {
-    savedRows.set(row.key, { total_weights: row.totalWeights });
-    if (row.item?.lora) savedRows.set(`lora:${row.item.lora}`, { total_weights: row.totalWeights });
+    const saved = {
+      total_weights: row.totalWeights,
+      uniform_enabled: row.uniformEnabled,
+      uniform_total_weight: row.uniformTotalWeight,
+    };
+    savedRows.set(row.key, saved);
+    if (row.item?.lora) savedRows.set(`lora:${row.item.lora}`, saved);
   }
   node.testControllerDefaultWeights = normalizeTestTotalWeights(serialized.default_weights);
   node.testControllerRows = testControllerSourceRows(node).map((row, index) => {
@@ -1572,6 +1616,8 @@ function rebuildTestController(node) {
     return {
       ...row,
       index: index + 1,
+      uniformEnabled: saved?.uniform_enabled === true,
+      uniformTotalWeight: Math.max(0, Math.min(100, Number(saved?.uniform_total_weight ?? 1) || 0)),
       totalWeights: normalizeTestTotalWeights(saved?.total_weights || node.testControllerDefaultWeights),
     };
   });

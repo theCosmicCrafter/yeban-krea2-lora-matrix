@@ -270,6 +270,45 @@ class Krea2LoraFunctionalMatrixTestControllerTests(unittest.TestCase):
         self.assertEqual(labels[5], "06 L1 画风笔触 | 8-11 | 总 20.00")
         self.assertEqual(snapshot["details"]["effective_weight"], 20.0)
 
+    def test_uniform_total_overrides_all_saved_area_totals(self):
+        stack = self._stack()
+        item = stack["groups"][0]["loras"][0]
+        item["functional_weights"] = [0.0] * 6
+        item["layer_weights"] = [0.0] * 12
+        config = {
+            "version": 2,
+            "default_weights": [1.0] * 6,
+            "loras": [
+                {
+                    "group_id": "main",
+                    "lora_id": "a",
+                    "lora": "Krea2\\A.safetensors",
+                    "uniform_enabled": True,
+                    "uniform_total_weight": 20.0,
+                    "total_weights": [3.0, 5.0, 7.0, 9.0, 11.0, 13.0],
+                }
+            ],
+        }
+
+        _, labels, _, _, _, _ = self.controller.build_cases(
+            self.base_model,
+            stack,
+            test_plan="full",
+            include_disabled_loras=False,
+            isolation_weight=1.0,
+            disable_txtfusion_for_area=True,
+            max_cases=64,
+            area_weight_source="controller_total_weights",
+            test_matrix_config=json.dumps(config),
+        )
+
+        controller_all = self.captured[2][0]["loras"][0]
+        self.assertEqual(controller_all["functional_weights"], [20.0] * 6)
+        for case_index in range(3, 9):
+            area_item = self.captured[case_index][0]["loras"][0]
+            self.assertEqual(sum(area_item["functional_weights"]), 20.0)
+            self.assertIn("总 20.00", labels[case_index])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -964,7 +964,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                 "test_matrix_config": (
                     "STRING",
                     {
-                        "default": '{"version":1,"default_weights":[1,1,1,1,1,1],"loras":[]}',
+                        "default": '{"version":2,"default_weights":[1,1,1,1,1,1],"loras":[]}',
                         "multiline": False,
                     },
                 ),
@@ -1040,6 +1040,13 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
             if not isinstance(row, dict):
                 continue
             weights = cls._controller_total_weights(row.get("total_weights"))
+            if bool(row.get("uniform_enabled", False)):
+                try:
+                    uniform_total = float(row.get("uniform_total_weight", 1.0))
+                except (TypeError, ValueError):
+                    uniform_total = 1.0
+                uniform_total = max(0.0, min(100.0, uniform_total))
+                weights = [uniform_total] * len(KREA2_FUNCTIONAL_AREAS)
             group_id = str(row.get("group_id") or "")
             lora_id = str(row.get("lora_id") or "")
             lora_name = str(row.get("lora") or "")
@@ -1174,7 +1181,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
         disable_txtfusion_for_area=True,
         max_cases=64,
         area_weight_source="controller_total_weights",
-        test_matrix_config='{"version":1,"default_weights":[1,1,1,1,1,1],"loras":[]}',
+        test_matrix_config='{"version":2,"default_weights":[1,1,1,1,1,1],"loras":[]}',
     ):
         stacks, groups, merged_base_model = self._merge_input_stacks([LoRA权重记录])
         if not stacks:
