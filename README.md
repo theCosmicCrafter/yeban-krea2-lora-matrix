@@ -58,6 +58,21 @@ git clone https://github.com/wsq194/yeban-krea2-lora-matrix.git Yeban_Krea2_Lora
 
 进行对照测试时，请固定提示词、参考图、latent 尺寸、采样参数和 seed，每次只改变矩阵变量。
 
+## 示例工作流与样图
+
+[`examples/krea2-layer-control-workflow.json`](examples/krea2-layer-control-workflow.json) 包含四组已完成的
+Krea2 对照：未启用、直接使用 LoRA、六区分层控制，以及控制器生成的分区测试网格。工作流使用
+`Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors`，请在导入前将对应 LoRA 放入
+`models/loras/Krea2/`；基础模型、文本编码器和 VAE 也应替换为本机可用的 Krea2 版本。
+
+- [未启用效果](examples/direct-output.png)
+- [直接使用 LoRA](examples/plain-lora-output.png)
+- [六区分层控制](examples/layer-control-effect.png)
+- [分区测试网格](examples/area-test-grid.png)
+
+> 该示例 LoRA 在此测试条件下需要较高权重才能呈现最佳效果，因此“直接使用”和测试控制器均设为
+> `20`。这是此 LoRA 的推荐示例值，并不是其他 LoRA 的通用默认值。
+
 测试控制器从 `LoRA权重记录` 自动读取矩阵中的 LoRA，并为每条 LoRA 显示独立的六区
 “最终总权重”。这些测试权重由控制器直接应用，不受加载器六区是否关闭、分区值是否为
 零或顶部倍率大小影响；例如控制器填写 `20`，对应案例的实际总权重和标签均为 `20`。

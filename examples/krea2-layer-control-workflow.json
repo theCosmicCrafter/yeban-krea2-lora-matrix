@@ -1,0 +1,4244 @@
+{
+  "id": "1e355d10-a5f7-4e9b-83f2-5df73b0c530d",
+  "revision": 0,
+  "last_node_id": 96,
+  "last_link_id": 120,
+  "nodes": [
+    {
+      "id": 7,
+      "type": "KSampler",
+      "pos": [
+        -2455.2317169788516,
+        6470.045507012006
+      ],
+      "size": [
+        307.8675748717992,
+        779.7682560256486
+      ],
+      "flags": {},
+      "order": 33,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "模型",
+          "name": "model",
+          "type": "MODEL",
+          "link": 62
+        },
+        {
+          "label": "正面条件",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 68
+        },
+        {
+          "label": "负面条件",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 65
+        },
+        {
+          "label": "Latent",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 73
+        },
+        {
+          "label": "随机种",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "label": "步数",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "label": "CFG",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "label": "采样器",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "label": "调度器",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "label": "降噪",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            14
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "KSampler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "seed": true,
+            "steps": true,
+            "cfg": true,
+            "sampler_name": true,
+            "scheduler": true,
+            "denoise": true
+          },
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        194,
+        "fixed",
+        8,
+        1,
+        "er_sde",
+        "sgm_uniform",
+        1
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 10,
+      "type": "VAEDecode",
+      "pos": [
+        -2114.6076030101376,
+        6471.358021060816
+      ],
+      "size": [
+        181.21314369618767,
+        88.11890162562986
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 37,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "label": "VAE",
+          "name": "vae",
+          "type": "VAE",
+          "link": 74
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            20
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.12.3",
+        "Node name for S&R": "VAEDecode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 14,
+      "type": "PreviewImage",
+      "pos": [
+        -2103.338499593781,
+        6618.507528654395
+      ],
+      "size": [
+        600.9055338992148,
+        944.9134503935766
+      ],
+      "flags": {},
+      "order": 41,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "图像",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 20
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像批次",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "PreviewImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 25,
+      "type": "CLIPLoader",
+      "pos": [
+        -4252.933881818324,
+        6718.761124991212
+      ],
+      "size": [
+        405.4772803806384,
+        106
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP名称",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "label": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "label": "设备",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            53
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "CLIPLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen3vl_4b_fp8_scaled.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "default"
+      ]
+    },
+    {
+      "id": 31,
+      "type": "VAELoader",
+      "pos": [
+        -4264.100742540256,
+        6887.51361438179
+      ],
+      "size": [
+        412.3269295528478,
+        58
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "vae名称",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            74
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen_image_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "krea2RealVae_bf16.safetensors"
+      ]
+    },
+    {
+      "id": 36,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        -2684.275375870389,
+        6876.687258364315
+      ],
+      "size": [
+        158.267578125,
+        26
+      ],
+      "flags": {},
+      "order": 28,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "条件",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 67
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            65
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "ConditioningZeroOut",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 38,
+      "type": "CLIPTextEncode",
+      "pos": [
+        -2888.3713798054246,
+        6489.157261995995
+      ],
+      "size": [
+        365.8775447365815,
+        313.4230349823856
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 53
+        },
+        {
+          "label": "文本",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            67,
+            68
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.73",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "text": true
+          },
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        },
+        "enableTabs": false,
+        "tabWidth": 65,
+        "tabXOffset": 10,
+        "hasSecondTab": false,
+        "secondTabText": "Send Back",
+        "secondTabOffset": 80,
+        "secondTabWidth": 65
+      },
+      "widgets_values": [
+        "Strong motion blur, hyper-realism, iPhone shooting, snapshot, amateur photography, side view, low wide-angle lens, this is a photo taken by a mobile phone with low resolution and high noise. film grain, heavy film grain, out of focus, faded color, frontal flash, A 25-year-old East Asian woman with pale cool-toned skin and a youthful yet mature presence stands on a graffiti-covered urban bridge at night, striking a confident, slightly provocative pose with one knee raised against a concrete barrier adorned with bold blue and red tags. She wears a maroon and white varsity jacket emblazoned with “AOA” and “TEO” patches over a black crop top, paired with fringed denim shorts and thigh-high stockings accented by black garter straps; her right hand points directly at the viewer while her left rests on her hip. Her vibrant red hair frames her face beneath a polka-dotted bandana, and she gazes forward with a soft, knowing expression—lips slightly parted, eyes relaxed but attentive, eyebrows gently arched, and cheeks subtly lifted—conveying quiet confidence without exaggerated emotion. The background reveals a glowing city skyline with illuminated skyscrapers and streetlights, creating a cinematic contrast between the gritty foreground and the distant urban glow, all captured from a slightly low angle that emphasizes her stance and presence."
+      ],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 52,
+      "type": "Krea2LoraFunctionalMatrixLoaderV2",
+      "pos": [
+        -3777.060051490137,
+        6469.99451364676
+      ],
+      "size": [
+        760,
+        654
+      ],
+      "flags": {},
+      "order": 18,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 75
+        }
+      ],
+      "outputs": [
+        {
+          "label": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            62
+          ]
+        },
+        {
+          "label": "作用说明",
+          "name": "作用说明",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "label": "LoRA权重记录",
+          "name": "LoRA权重记录",
+          "type": "LORA_STACK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2LoraFunctionalMatrixLoaderV2",
+        "krea2_functional_matrix_editor_v2": {
+          "version": 1,
+          "locked_rows": {},
+          "locked_columns": {},
+          "solo": null,
+          "clipboard": null,
+          "undo": null
+        },
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        },
+        "krea2_functional_matrix_presets_v2": {
+          "version": 1,
+          "items": []
+        },
+        "krea2_functional_last_execution": {
+          "schema_version": 1,
+          "matrix_mode": "weighted_mix",
+          "config_hash": "6b5e5402",
+          "group_states": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "state": "disabled",
+              "enabled": false,
+              "lora_count": 1,
+              "active_lora_count": 0
+            }
+          ],
+          "effective_matrix": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "rows": [
+                {
+                  "area": "构图形体",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "主体特征",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "画风笔触",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "色彩光影",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "材质纹理",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "细节质感",
+                  "effective_total": 0,
+                  "assignments": []
+                }
+              ]
+            }
+          ],
+          "functional_area_semantics": "empirical_operational_ranges"
+        }
+      },
+      "widgets_values": [
+        {
+          "key": "dynamic_groups",
+          "version": 4,
+          "functional_schema_version": 2,
+          "matrix_mode": "weighted_mix",
+          "krea2_dit_segment_version": "krea2_dit_blocks_0_27_v1",
+          "groups": [
+            {
+              "id": "functional",
+              "title": "LoRA 作用矩阵",
+              "loras": [
+                {
+                  "id": "lora_1785680878438",
+                  "visual_index": 0,
+                  "on": true,
+                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "strength": 1,
+                  "txtfusion_mode": "average",
+                  "functional_weights": [
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "dynamic_route",
+          "route": 0
+        },
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 57,
+      "type": "EmptyLatentImage",
+      "pos": [
+        -2731.548694884832,
+        7028.405482162018
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "宽度",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "label": "高度",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "label": "批次大小",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            72
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "EmptyLatentImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        768,
+        1344,
+        1
+      ]
+    },
+    {
+      "id": 58,
+      "type": "LatentUpscaleBy",
+      "pos": [
+        -2731.791104730128,
+        7183.152654722756
+      ],
+      "size": [
+        210,
+        82
+      ],
+      "flags": {},
+      "order": 16,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 72
+        },
+        {
+          "label": "缩放方法",
+          "name": "upscale_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscale_method"
+          },
+          "link": null
+        },
+        {
+          "label": "系数",
+          "name": "scale_by",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale_by"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            73
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "LatentUpscaleBy",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "nearest-exact",
+        1.25
+      ]
+    },
+    {
+      "id": 59,
+      "type": "UNETLoader",
+      "pos": [
+        -4237.625314596206,
+        6471.291712190083
+      ],
+      "size": [
+        381.1601679711853,
+        82
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "UNET名称",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "label": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "模型",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            75
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "UNETLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "Krea-2\\krea2_turbo_bf16.safetensors",
+        "fp8_e4m3fn"
+      ]
+    },
+    {
+      "id": 60,
+      "type": "Krea2LoraFunctionalMatrixLoaderV2",
+      "pos": [
+        -3768.974120537555,
+        8091.61078654667
+      ],
+      "size": [
+        760,
+        654
+      ],
+      "flags": {},
+      "order": 19,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 76
+        }
+      ],
+      "outputs": [
+        {
+          "label": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            79
+          ]
+        },
+        {
+          "label": "作用说明",
+          "name": "作用说明",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "label": "LoRA权重记录",
+          "name": "LoRA权重记录",
+          "type": "LORA_STACK",
+          "links": []
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2LoraFunctionalMatrixLoaderV2",
+        "krea2_functional_matrix_editor_v2": {
+          "version": 1,
+          "locked_rows": {},
+          "locked_columns": {},
+          "solo": null,
+          "clipboard": null,
+          "undo": null
+        },
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        },
+        "krea2_functional_matrix_presets_v2": {
+          "version": 1,
+          "items": []
+        },
+        "krea2_functional_last_execution": {
+          "schema_version": 1,
+          "matrix_mode": "weighted_mix",
+          "config_hash": "e4ef0854",
+          "group_states": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "state": "enabled",
+              "enabled": true,
+              "lora_count": 1,
+              "active_lora_count": 1
+            }
+          ],
+          "effective_matrix": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "rows": [
+                {
+                  "area": "构图形体",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "主体特征",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "画风笔触",
+                  "effective_total": 20,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 10,
+                      "top_strength": 2,
+                      "effective_weight": 20,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "色彩光影",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "材质纹理",
+                  "effective_total": 0,
+                  "assignments": []
+                },
+                {
+                  "area": "细节质感",
+                  "effective_total": 0,
+                  "assignments": []
+                }
+              ]
+            }
+          ],
+          "functional_area_semantics": "empirical_operational_ranges"
+        },
+        "krea2_lora_energy_analysis_v1": {
+          "version": 2,
+          "analyzed_at": "2026-08-02T14:32:33.311Z",
+          "semantics": "structural_delta_energy_not_visual_semantics",
+          "loras": {
+            "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors": {
+              "ok": true,
+              "error": "",
+              "analysis_version": 2,
+              "structural_semantics": "delta_energy_not_visual_semantics",
+              "fingerprint": {
+                "size": 35769968,
+                "mtime_ns": 1785512855903354600
+              },
+              "cache_hit": false,
+              "functional_areas": [
+                {
+                  "index": 0,
+                  "name": "构图形体",
+                  "blocks": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "energy_percent": 13.803591555570879,
+                  "mean_block_relative": 1.0457788283153948
+                },
+                {
+                  "index": 1,
+                  "name": "主体特征",
+                  "blocks": [
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "energy_percent": 19.40802568420584,
+                  "mean_block_relative": 1.2433796600868674
+                },
+                {
+                  "index": 2,
+                  "name": "画风笔触",
+                  "blocks": [
+                    8,
+                    9,
+                    10,
+                    11
+                  ],
+                  "energy_percent": 33.80823794780806,
+                  "mean_block_relative": 1.6280331398284715
+                },
+                {
+                  "index": 3,
+                  "name": "色彩光影",
+                  "blocks": [
+                    12,
+                    13,
+                    14,
+                    15
+                  ],
+                  "energy_percent": 14.071464359277119,
+                  "mean_block_relative": 1.0379320481218075
+                },
+                {
+                  "index": 4,
+                  "name": "材质纹理",
+                  "blocks": [
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "energy_percent": 11.312037637942078,
+                  "mean_block_relative": 0.8447589399256049
+                },
+                {
+                  "index": 5,
+                  "name": "细节质感",
+                  "blocks": [
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27
+                  ],
+                  "energy_percent": 7.596642815196031,
+                  "mean_block_relative": 0.5651015135659728
+                }
+              ],
+              "txtfusion": {
+                "pair_count": 32,
+                "energy_share_percent": 8.316271808596264,
+                "has_effective_delta": true
+              }
+            }
+          }
+        }
+      },
+      "widgets_values": [
+        {
+          "key": "dynamic_groups",
+          "version": 4,
+          "functional_schema_version": 2,
+          "matrix_mode": "weighted_mix",
+          "krea2_dit_segment_version": "krea2_dit_blocks_0_27_v1",
+          "groups": [
+            {
+              "id": "functional",
+              "title": "LoRA 作用矩阵",
+              "loras": [
+                {
+                  "id": "lora_1785680878438",
+                  "visual_index": 0,
+                  "on": true,
+                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "strength": 2,
+                  "txtfusion_mode": "average",
+                  "functional_weights": [
+                    0,
+                    0,
+                    10,
+                    0,
+                    0,
+                    0
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "dynamic_route",
+          "route": 0
+        },
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 61,
+      "type": "UNETLoader",
+      "pos": [
+        -4229.539383643623,
+        8092.907985089992
+      ],
+      "size": [
+        381.1601679711853,
+        82
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "UNET名称",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "label": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "模型",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            76
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "UNETLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "Krea-2\\krea2_turbo_bf16.safetensors",
+        "fp8_e4m3fn"
+      ]
+    },
+    {
+      "id": 62,
+      "type": "CLIPLoader",
+      "pos": [
+        -4244.847950865741,
+        8340.377397891121
+      ],
+      "size": [
+        405.4772803806384,
+        106
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP名称",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "label": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "label": "设备",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            78
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "CLIPLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen3vl_4b_fp8_scaled.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "default"
+      ]
+    },
+    {
+      "id": 63,
+      "type": "VAELoader",
+      "pos": [
+        -4256.014811587673,
+        8509.1298872817
+      ],
+      "size": [
+        412.3269295528478,
+        58
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "vae名称",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            84
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen_image_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "krea2RealVae_bf16.safetensors"
+      ]
+    },
+    {
+      "id": 64,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        -2676.1894449178067,
+        8498.303531264226
+      ],
+      "size": [
+        158.267578125,
+        26
+      ],
+      "flags": {},
+      "order": 29,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "条件",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 77
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            81
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "ConditioningZeroOut",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 65,
+      "type": "CLIPTextEncode",
+      "pos": [
+        -2880.285448852842,
+        8110.773534895903
+      ],
+      "size": [
+        365.8775447365815,
+        313.4230349823856
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 20,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 78
+        },
+        {
+          "label": "文本",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            77,
+            80
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.73",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "text": true
+          },
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        },
+        "enableTabs": false,
+        "tabWidth": 65,
+        "tabXOffset": 10,
+        "hasSecondTab": false,
+        "secondTabText": "Send Back",
+        "secondTabOffset": 80,
+        "secondTabWidth": 65
+      },
+      "widgets_values": [
+        "Strong motion blur, hyper-realism, iPhone shooting, snapshot, amateur photography, side view, low wide-angle lens, this is a photo taken by a mobile phone with low resolution and high noise. film grain, heavy film grain, out of focus, faded color, frontal flash, A 25-year-old East Asian woman with pale cool-toned skin and a youthful yet mature presence stands on a graffiti-covered urban bridge at night, striking a confident, slightly provocative pose with one knee raised against a concrete barrier adorned with bold blue and red tags. She wears a maroon and white varsity jacket emblazoned with “AOA” and “TEO” patches over a black crop top, paired with fringed denim shorts and thigh-high stockings accented by black garter straps; her right hand points directly at the viewer while her left rests on her hip. Her vibrant red hair frames her face beneath a polka-dotted bandana, and she gazes forward with a soft, knowing expression—lips slightly parted, eyes relaxed but attentive, eyebrows gently arched, and cheeks subtly lifted—conveying quiet confidence without exaggerated emotion. The background reveals a glowing city skyline with illuminated skyscrapers and streetlights, creating a cinematic contrast between the gritty foreground and the distant urban glow, all captured from a slightly low angle that emphasizes her stance and presence."
+      ],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 66,
+      "type": "KSampler",
+      "pos": [
+        -2447.14578602627,
+        8092.250862678511
+      ],
+      "size": [
+        307.8675748717992,
+        779.7682560256486
+      ],
+      "flags": {},
+      "order": 34,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "模型",
+          "name": "model",
+          "type": "MODEL",
+          "link": 79
+        },
+        {
+          "label": "正面条件",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 80
+        },
+        {
+          "label": "负面条件",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 81
+        },
+        {
+          "label": "Latent",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 82
+        },
+        {
+          "label": "随机种",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "label": "步数",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "label": "CFG",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "label": "采样器",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "label": "调度器",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "label": "降噪",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            83
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "KSampler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "seed": true,
+            "steps": true,
+            "cfg": true,
+            "sampler_name": true,
+            "scheduler": true,
+            "denoise": true
+          },
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        194,
+        "fixed",
+        8,
+        1,
+        "er_sde",
+        "sgm_uniform",
+        1
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 67,
+      "type": "EmptyLatentImage",
+      "pos": [
+        -2723.4627639322493,
+        8650.021755061929
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "宽度",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "label": "高度",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "label": "批次大小",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            86
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "EmptyLatentImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        768,
+        1344,
+        1
+      ]
+    },
+    {
+      "id": 68,
+      "type": "VAEDecode",
+      "pos": [
+        -2106.521672057557,
+        8092.974293960725
+      ],
+      "size": [
+        181.21314369618767,
+        88.11890162562986
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 38,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 83
+        },
+        {
+          "label": "VAE",
+          "name": "vae",
+          "type": "VAE",
+          "link": 84
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            85
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.12.3",
+        "Node name for S&R": "VAEDecode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 69,
+      "type": "PreviewImage",
+      "pos": [
+        -2095.252568641201,
+        8240.123801554306
+      ],
+      "size": [
+        600.9055338992148,
+        944.9134503935766
+      ],
+      "flags": {},
+      "order": 42,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "图像",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 85
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像批次",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "PreviewImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 70,
+      "type": "LatentUpscaleBy",
+      "pos": [
+        -2723.7051737775455,
+        8804.768927622667
+      ],
+      "size": [
+        210,
+        82
+      ],
+      "flags": {},
+      "order": 21,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 86
+        },
+        {
+          "label": "缩放方法",
+          "name": "upscale_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscale_method"
+          },
+          "link": null
+        },
+        {
+          "label": "系数",
+          "name": "scale_by",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale_by"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            82
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "LatentUpscaleBy",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "nearest-exact",
+        1.25
+      ]
+    },
+    {
+      "id": 71,
+      "type": "UNETLoader",
+      "pos": [
+        -4229.510818793675,
+        9703.248239012415
+      ],
+      "size": [
+        381.1601679711853,
+        82
+      ],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "UNET名称",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "label": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "模型",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            99
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "UNETLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "Krea-2\\krea2_turbo_bf16.safetensors",
+        "fp8_e4m3fn"
+      ]
+    },
+    {
+      "id": 73,
+      "type": "CLIPLoader",
+      "pos": [
+        -4244.819386015793,
+        9950.717651813544
+      ],
+      "size": [
+        405.4772803806384,
+        106
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP名称",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "label": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "label": "设备",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            88
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "CLIPLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen3vl_4b_fp8_scaled.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "default"
+      ]
+    },
+    {
+      "id": 74,
+      "type": "VAELoader",
+      "pos": [
+        -4255.986246737724,
+        10119.470141204123
+      ],
+      "size": [
+        412.3269295528478,
+        58
+      ],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "vae名称",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            96
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen_image_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "krea2RealVae_bf16.safetensors"
+      ]
+    },
+    {
+      "id": 75,
+      "type": "CLIPTextEncode",
+      "pos": [
+        -2880.256884002896,
+        9721.113788818326
+      ],
+      "size": [
+        365.8775447365815,
+        313.4230349823856
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 22,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 88
+        },
+        {
+          "label": "文本",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            89,
+            92
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.73",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "text": true
+          },
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        },
+        "enableTabs": false,
+        "tabWidth": 65,
+        "tabXOffset": 10,
+        "hasSecondTab": false,
+        "secondTabText": "Send Back",
+        "secondTabOffset": 80,
+        "secondTabWidth": 65
+      },
+      "widgets_values": [
+        "Strong motion blur, hyper-realism, iPhone shooting, snapshot, amateur photography, side view, low wide-angle lens, this is a photo taken by a mobile phone with low resolution and high noise. film grain, heavy film grain, out of focus, faded color, frontal flash, A 25-year-old East Asian woman with pale cool-toned skin and a youthful yet mature presence stands on a graffiti-covered urban bridge at night, striking a confident, slightly provocative pose with one knee raised against a concrete barrier adorned with bold blue and red tags. She wears a maroon and white varsity jacket emblazoned with “AOA” and “TEO” patches over a black crop top, paired with fringed denim shorts and thigh-high stockings accented by black garter straps; her right hand points directly at the viewer while her left rests on her hip. Her vibrant red hair frames her face beneath a polka-dotted bandana, and she gazes forward with a soft, knowing expression—lips slightly parted, eyes relaxed but attentive, eyebrows gently arched, and cheeks subtly lifted—conveying quiet confidence without exaggerated emotion. The background reveals a glowing city skyline with illuminated skyscrapers and streetlights, creating a cinematic contrast between the gritty foreground and the distant urban glow, all captured from a slightly low angle that emphasizes her stance and presence."
+      ],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 76,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        -2676.160880067861,
+        10108.643785186649
+      ],
+      "size": [
+        158.267578125,
+        26
+      ],
+      "flags": {},
+      "order": 30,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "条件",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 89
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            93
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "ConditioningZeroOut",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 77,
+      "type": "EmptyLatentImage",
+      "pos": [
+        -2723.4341990823036,
+        10260.362008984352
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 10,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "宽度",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "label": "高度",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "label": "批次大小",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            90
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "EmptyLatentImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        768,
+        1344,
+        1
+      ]
+    },
+    {
+      "id": 78,
+      "type": "LatentUpscaleBy",
+      "pos": [
+        -2723.6766089276,
+        10415.109181545089
+      ],
+      "size": [
+        210,
+        82
+      ],
+      "flags": {},
+      "order": 23,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 90
+        },
+        {
+          "label": "缩放方法",
+          "name": "upscale_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscale_method"
+          },
+          "link": null
+        },
+        {
+          "label": "系数",
+          "name": "scale_by",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale_by"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            94
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "LatentUpscaleBy",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "nearest-exact",
+        1.25
+      ]
+    },
+    {
+      "id": 79,
+      "type": "KSampler",
+      "pos": [
+        -2447.117221176324,
+        9702.00203383434
+      ],
+      "size": [
+        307.8675748717992,
+        779.7682560256486
+      ],
+      "flags": {},
+      "order": 35,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "模型",
+          "name": "model",
+          "type": "MODEL",
+          "link": 100
+        },
+        {
+          "label": "正面条件",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 92
+        },
+        {
+          "label": "负面条件",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 93
+        },
+        {
+          "label": "Latent",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 94
+        },
+        {
+          "label": "随机种",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "label": "步数",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "label": "CFG",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "label": "采样器",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "label": "调度器",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "label": "降噪",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            95
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "KSampler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "seed": true,
+            "steps": true,
+            "cfg": true,
+            "sampler_name": true,
+            "scheduler": true,
+            "denoise": true
+          },
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        194,
+        "fixed",
+        8,
+        1,
+        "er_sde",
+        "sgm_uniform",
+        1
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 80,
+      "type": "VAEDecode",
+      "pos": [
+        -2106.493107207612,
+        9703.314547883148
+      ],
+      "size": [
+        181.21314369618767,
+        88.11890162562986
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 39,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 95
+        },
+        {
+          "label": "VAE",
+          "name": "vae",
+          "type": "VAE",
+          "link": 96
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            97
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.12.3",
+        "Node name for S&R": "VAEDecode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 81,
+      "type": "PreviewImage",
+      "pos": [
+        -2095.224003791256,
+        9850.464055476728
+      ],
+      "size": [
+        600.9055338992148,
+        944.9134503935766
+      ],
+      "flags": {},
+      "order": 43,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "图像",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 97
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像批次",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "PreviewImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 83,
+      "type": "LoraLoaderModelOnly",
+      "pos": [
+        -3717.5143634197284,
+        9702.099462865985
+      ],
+      "size": [
+        521.1150080025604,
+        82
+      ],
+      "flags": {},
+      "order": 24,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "模型",
+          "name": "model",
+          "type": "MODEL",
+          "link": 99
+        },
+        {
+          "label": "LoRA名称",
+          "name": "lora_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "lora_name"
+          },
+          "link": null
+        },
+        {
+          "label": "模型强度",
+          "name": "strength_model",
+          "type": "FLOAT",
+          "widget": {
+            "name": "strength_model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "模型",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            100
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "LoraLoaderModelOnly",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+        20
+      ]
+    },
+    {
+      "id": 84,
+      "type": "Krea2LoraFunctionalMatrixTestControllerV1",
+      "pos": [
+        436.9294790110945,
+        6315.649712916758
+      ],
+      "size": [
+        760,
+        398
+      ],
+      "flags": {},
+      "order": 31,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 119
+        },
+        {
+          "label": "LoRA权重记录",
+          "name": "LoRA权重记录",
+          "type": "LORA_STACK",
+          "link": 102
+        },
+        {
+          "label": "test_plan",
+          "name": "test_plan",
+          "type": "COMBO",
+          "widget": {
+            "name": "test_plan"
+          },
+          "link": null
+        },
+        {
+          "label": "include_disabled_loras",
+          "name": "include_disabled_loras",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "include_disabled_loras"
+          },
+          "link": null
+        },
+        {
+          "label": "isolation_weight",
+          "name": "isolation_weight",
+          "type": "FLOAT",
+          "widget": {
+            "name": "isolation_weight"
+          },
+          "link": null
+        },
+        {
+          "label": "disable_txtfusion_for_area",
+          "name": "disable_txtfusion_for_area",
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "disable_txtfusion_for_area"
+          },
+          "link": null
+        },
+        {
+          "label": "max_cases",
+          "name": "max_cases",
+          "type": "INT",
+          "widget": {
+            "name": "max_cases"
+          },
+          "link": null
+        },
+        {
+          "label": "area_weight_source",
+          "name": "area_weight_source",
+          "type": "COMBO",
+          "widget": {
+            "name": "area_weight_source"
+          },
+          "link": null
+        },
+        {
+          "label": "test_matrix_config",
+          "name": "test_matrix_config",
+          "type": "STRING",
+          "widget": {
+            "name": "test_matrix_config"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "models",
+          "name": "models",
+          "shape": 6,
+          "type": "MODEL",
+          "links": [
+            120
+          ]
+        },
+        {
+          "label": "case_labels",
+          "name": "case_labels",
+          "shape": 6,
+          "type": "STRING",
+          "links": [
+            115
+          ]
+        },
+        {
+          "label": "matrix_snapshots",
+          "name": "matrix_snapshots",
+          "shape": 6,
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "label": "case_count",
+          "name": "case_count",
+          "type": "INT",
+          "links": null
+        },
+        {
+          "label": "columns",
+          "name": "columns",
+          "type": "INT",
+          "links": [
+            116
+          ]
+        },
+        {
+          "label": "cells_per_grid",
+          "name": "cells_per_grid",
+          "type": "INT",
+          "links": [
+            117
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "wsq194/my-custom-comfyui-nodes",
+        "Node name for S&R": "Krea2LoraFunctionalMatrixTestControllerV1",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        },
+        "ver": "75acd6f2fd84207b1dba84f08728c02ac900b1bc",
+        "krea2_matrix_test_controller_v1": {
+          "version": 2,
+          "default_weights": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "loras": [
+            {
+              "group_id": "functional",
+              "lora_id": "lora_1785680878438",
+              "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+              "uniform_enabled": true,
+              "uniform_total_weight": 20,
+              "total_weights": [
+                1,
+                1,
+                1,
+                1,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "widgets_values": [
+        "full",
+        false,
+        1,
+        true,
+        64,
+        "controller_total_weights",
+        "{\"version\":2,\"default_weights\":[1,1,1,1,1,1],\"loras\":[{\"group_id\":\"functional\",\"lora_id\":\"lora_1785680878438\",\"lora\":\"Krea2\\\\大奶滴breast_size_v2_krea2_loraholic.safetensors\",\"uniform_enabled\":true,\"uniform_total_weight\":20,\"total_weights\":[1,1,1,1,1,1]}]}",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 85,
+      "type": "Krea2LoraFunctionalMatrixLoaderV2",
+      "pos": [
+        -375.15902621997236,
+        6315.649712916758
+      ],
+      "size": [
+        760,
+        654
+      ],
+      "flags": {},
+      "order": 25,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 103
+        }
+      ],
+      "outputs": [
+        {
+          "label": "MODEL",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            119
+          ]
+        },
+        {
+          "label": "作用说明",
+          "name": "作用说明",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "label": "LoRA权重记录",
+          "name": "LoRA权重记录",
+          "type": "LORA_STACK",
+          "links": [
+            102
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "Krea2LoraFunctionalMatrixLoaderV2",
+        "krea2_functional_matrix_editor_v2": {
+          "version": 1,
+          "locked_rows": {},
+          "locked_columns": {},
+          "solo": null,
+          "clipboard": null,
+          "undo": null
+        },
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        },
+        "krea2_functional_matrix_presets_v2": {
+          "version": 1,
+          "items": []
+        },
+        "krea2_functional_last_execution": {
+          "schema_version": 1,
+          "matrix_mode": "weighted_mix",
+          "config_hash": "b72e8408",
+          "group_states": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "state": "enabled",
+              "enabled": true,
+              "lora_count": 1,
+              "active_lora_count": 1
+            }
+          ],
+          "effective_matrix": [
+            {
+              "group_id": "functional",
+              "group_title": "LoRA 作用矩阵",
+              "rows": [
+                {
+                  "area": "构图形体",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "主体特征",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "画风笔触",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "色彩光影",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "材质纹理",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                },
+                {
+                  "area": "细节质感",
+                  "effective_total": 1,
+                  "assignments": [
+                    {
+                      "lora_id": "lora_1785680878438",
+                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "assignment_weight": 1,
+                      "top_strength": 1,
+                      "effective_weight": 1,
+                      "enabled": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "functional_area_semantics": "empirical_operational_ranges"
+        },
+        "krea2_lora_energy_analysis_v1": {
+          "version": 2,
+          "analyzed_at": "2026-08-02T14:38:30.184Z",
+          "semantics": "structural_delta_energy_not_visual_semantics",
+          "loras": {
+            "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors": {
+              "ok": true,
+              "error": "",
+              "analysis_version": 2,
+              "structural_semantics": "delta_energy_not_visual_semantics",
+              "fingerprint": {
+                "size": 35769968,
+                "mtime_ns": 1785512855903354600
+              },
+              "cache_hit": true,
+              "functional_areas": [
+                {
+                  "index": 0,
+                  "name": "构图形体",
+                  "blocks": [
+                    0,
+                    1,
+                    2,
+                    3
+                  ],
+                  "energy_percent": 13.803591555570879,
+                  "mean_block_relative": 1.0457788283153948
+                },
+                {
+                  "index": 1,
+                  "name": "主体特征",
+                  "blocks": [
+                    4,
+                    5,
+                    6,
+                    7
+                  ],
+                  "energy_percent": 19.40802568420584,
+                  "mean_block_relative": 1.2433796600868674
+                },
+                {
+                  "index": 2,
+                  "name": "画风笔触",
+                  "blocks": [
+                    8,
+                    9,
+                    10,
+                    11
+                  ],
+                  "energy_percent": 33.80823794780806,
+                  "mean_block_relative": 1.6280331398284715
+                },
+                {
+                  "index": 3,
+                  "name": "色彩光影",
+                  "blocks": [
+                    12,
+                    13,
+                    14,
+                    15
+                  ],
+                  "energy_percent": 14.071464359277119,
+                  "mean_block_relative": 1.0379320481218075
+                },
+                {
+                  "index": 4,
+                  "name": "材质纹理",
+                  "blocks": [
+                    16,
+                    17,
+                    18,
+                    19,
+                    20
+                  ],
+                  "energy_percent": 11.312037637942078,
+                  "mean_block_relative": 0.8447589399256049
+                },
+                {
+                  "index": 5,
+                  "name": "细节质感",
+                  "blocks": [
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27
+                  ],
+                  "energy_percent": 7.596642815196031,
+                  "mean_block_relative": 0.5651015135659728
+                }
+              ],
+              "txtfusion": {
+                "pair_count": 32,
+                "energy_share_percent": 8.316271808596264,
+                "has_effective_delta": true
+              }
+            }
+          }
+        }
+      },
+      "widgets_values": [
+        {
+          "key": "dynamic_groups",
+          "version": 4,
+          "functional_schema_version": 2,
+          "matrix_mode": "weighted_mix",
+          "krea2_dit_segment_version": "krea2_dit_blocks_0_27_v1",
+          "groups": [
+            {
+              "id": "functional",
+              "title": "LoRA 作用矩阵",
+              "loras": [
+                {
+                  "id": "lora_1785680878438",
+                  "visual_index": 0,
+                  "on": true,
+                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "strength": 1,
+                  "txtfusion_mode": "average",
+                  "functional_weights": [
+                    1,
+                    1,
+                    1,
+                    1,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "key": "dynamic_route",
+          "route": 0
+        },
+        "",
+        "",
+        "",
+        "",
+        ""
+      ]
+    },
+    {
+      "id": 86,
+      "type": "UNETLoader",
+      "pos": [
+        -835.7242893260416,
+        6315.649712916758
+      ],
+      "size": [
+        381.1601679711853,
+        82
+      ],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "UNET名称",
+          "name": "unet_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "unet_name"
+          },
+          "link": null
+        },
+        {
+          "label": "weight_dtype",
+          "name": "weight_dtype",
+          "type": "COMBO",
+          "widget": {
+            "name": "weight_dtype"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "模型",
+          "name": "MODEL",
+          "type": "MODEL",
+          "links": [
+            103
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "UNETLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "Krea-2\\krea2_turbo_bf16.safetensors",
+        "fp8_e4m3fn"
+      ]
+    },
+    {
+      "id": 87,
+      "type": "CLIPTextEncode",
+      "pos": [
+        -827.251728218528,
+        6857.581732934454
+      ],
+      "size": [
+        365.8775447365815,
+        313.4230349823856
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 26,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 104
+        },
+        {
+          "label": "文本",
+          "name": "text",
+          "type": "STRING",
+          "widget": {
+            "name": "text"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            106,
+            111
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.3.73",
+        "Node name for S&R": "CLIPTextEncode",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "text": true
+          },
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        },
+        "enableTabs": false,
+        "tabWidth": 65,
+        "tabXOffset": 10,
+        "hasSecondTab": false,
+        "secondTabText": "Send Back",
+        "secondTabOffset": 80,
+        "secondTabWidth": 65
+      },
+      "widgets_values": [
+        "Strong motion blur, hyper-realism, iPhone shooting, snapshot, amateur photography, side view, low wide-angle lens, this is a photo taken by a mobile phone with low resolution and high noise. film grain, heavy film grain, out of focus, faded color, frontal flash, A 25-year-old East Asian woman with pale cool-toned skin and a youthful yet mature presence stands on a graffiti-covered urban bridge at night, striking a confident, slightly provocative pose with one knee raised against a concrete barrier adorned with bold blue and red tags. She wears a maroon and white varsity jacket emblazoned with “AOA” and “TEO” patches over a black crop top, paired with fringed denim shorts and thigh-high stockings accented by black garter straps; her right hand points directly at the viewer while her left rests on her hip. Her vibrant red hair frames her face beneath a polka-dotted bandana, and she gazes forward with a soft, knowing expression—lips slightly parted, eyes relaxed but attentive, eyebrows gently arched, and cheeks subtly lifted—conveying quiet confidence without exaggerated emotion. The background reveals a glowing city skyline with illuminated skyscrapers and streetlights, creating a cinematic contrast between the gritty foreground and the distant urban glow, all captured from a slightly low angle that emphasizes her stance and presence."
+      ],
+      "color": "#232",
+      "bgcolor": "#353"
+    },
+    {
+      "id": 88,
+      "type": "KSampler",
+      "pos": [
+        1337.4614692727785,
+        6304.169487461652
+      ],
+      "size": [
+        307.8675748717992,
+        779.7682560256486
+      ],
+      "flags": {},
+      "order": 36,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "模型",
+          "name": "model",
+          "type": "MODEL",
+          "link": 120
+        },
+        {
+          "label": "正面条件",
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 106
+        },
+        {
+          "label": "负面条件",
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 107
+        },
+        {
+          "label": "Latent",
+          "name": "latent_image",
+          "type": "LATENT",
+          "link": 108
+        },
+        {
+          "label": "随机种",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "label": "步数",
+          "name": "steps",
+          "type": "INT",
+          "widget": {
+            "name": "steps"
+          },
+          "link": null
+        },
+        {
+          "label": "CFG",
+          "name": "cfg",
+          "type": "FLOAT",
+          "widget": {
+            "name": "cfg"
+          },
+          "link": null
+        },
+        {
+          "label": "采样器",
+          "name": "sampler_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "sampler_name"
+          },
+          "link": null
+        },
+        {
+          "label": "调度器",
+          "name": "scheduler",
+          "type": "COMBO",
+          "widget": {
+            "name": "scheduler"
+          },
+          "link": null
+        },
+        {
+          "label": "降噪",
+          "name": "denoise",
+          "type": "FLOAT",
+          "widget": {
+            "name": "denoise"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            109
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "KSampler",
+        "ue_properties": {
+          "widget_ue_connectable": {
+            "seed": true,
+            "steps": true,
+            "cfg": true,
+            "sampler_name": true,
+            "scheduler": true,
+            "denoise": true
+          },
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [
+        194,
+        "fixed",
+        8,
+        1,
+        "er_sde",
+        "sgm_uniform",
+        1
+      ],
+      "color": "#233",
+      "bgcolor": "#355"
+    },
+    {
+      "id": 89,
+      "type": "CLIPLoader",
+      "pos": [
+        -851.0328565481593,
+        6569.439527197538
+      ],
+      "size": [
+        405.4772803806384,
+        106
+      ],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "CLIP名称",
+          "name": "clip_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "clip_name"
+          },
+          "link": null
+        },
+        {
+          "label": "type",
+          "name": "type",
+          "type": "COMBO",
+          "widget": {
+            "name": "type"
+          },
+          "link": null
+        },
+        {
+          "label": "设备",
+          "name": "device",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "device"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "CLIP",
+          "name": "CLIP",
+          "type": "CLIP",
+          "links": [
+            104
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "CLIPLoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen3vl_4b_fp8_scaled.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+            "directory": "text_encoders"
+          }
+        ]
+      },
+      "widgets_values": [
+        "qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "default"
+      ]
+    },
+    {
+      "id": 90,
+      "type": "VAELoader",
+      "pos": [
+        -862.1997172700909,
+        6738.1920165881165
+      ],
+      "size": [
+        412.3269295528478,
+        58
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "vae名称",
+          "name": "vae_name",
+          "type": "COMBO",
+          "widget": {
+            "name": "vae_name"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "VAE",
+          "type": "VAE",
+          "links": [
+            110
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.25.0",
+        "Node name for S&R": "VAELoader",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.8",
+          "input_ue_unconnectable": {}
+        },
+        "models": [
+          {
+            "name": "qwen_image_vae.safetensors",
+            "url": "https://huggingface.co/Comfy-Org/Krea-2/resolve/main/vae/qwen_image_vae.safetensors",
+            "directory": "vae"
+          }
+        ]
+      },
+      "widgets_values": [
+        "krea2RealVae_bf16.safetensors"
+      ]
+    },
+    {
+      "id": 91,
+      "type": "VAEDecode",
+      "pos": [
+        1665.5835830362596,
+        6304.169487461652
+      ],
+      "size": [
+        181.21314369618767,
+        88.11890162562986
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 40,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 109
+        },
+        {
+          "label": "VAE",
+          "name": "vae",
+          "type": "VAE",
+          "link": 110
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像",
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            114
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.12.3",
+        "Node name for S&R": "VAEDecode",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "version": "7.5.2",
+          "input_ue_unconnectable": {}
+        }
+      },
+      "widgets_values": [],
+      "color": "#323",
+      "bgcolor": "#535"
+    },
+    {
+      "id": 92,
+      "type": "ConditioningZeroOut",
+      "pos": [
+        891.0692643026458,
+        6653.627967900136
+      ],
+      "size": [
+        158.267578125,
+        26
+      ],
+      "flags": {},
+      "order": 32,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "条件",
+          "name": "conditioning",
+          "type": "CONDITIONING",
+          "link": 111
+        }
+      ],
+      "outputs": [
+        {
+          "label": "条件",
+          "name": "CONDITIONING",
+          "type": "CONDITIONING",
+          "links": [
+            107
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "ConditioningZeroOut",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 93,
+      "type": "PreviewImage",
+      "pos": [
+        -348.9348042480825,
+        7148.426163926963
+      ],
+      "size": [
+        2397.7912150417333,
+        1357.6064955279635
+      ],
+      "flags": {},
+      "order": 45,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "图像",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 118
+        }
+      ],
+      "outputs": [
+        {
+          "label": "图像批次",
+          "name": "images",
+          "type": "IMAGE",
+          "links": []
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "PreviewImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 94,
+      "type": "EmptyLatentImage",
+      "pos": [
+        1085.7162446488571,
+        6834.777463673965
+      ],
+      "size": [
+        210,
+        106
+      ],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "宽度",
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": null
+        },
+        {
+          "label": "高度",
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": null
+        },
+        {
+          "label": "批次大小",
+          "name": "batch_size",
+          "type": "INT",
+          "widget": {
+            "name": "batch_size"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            113
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "EmptyLatentImage",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        768,
+        1344,
+        1
+      ]
+    },
+    {
+      "id": 95,
+      "type": "LatentUpscaleBy",
+      "pos": [
+        1080.8818019514604,
+        6996.41279061775
+      ],
+      "size": [
+        210,
+        82
+      ],
+      "flags": {},
+      "order": 27,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "Latent",
+          "name": "samples",
+          "type": "LATENT",
+          "link": 113
+        },
+        {
+          "label": "缩放方法",
+          "name": "upscale_method",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscale_method"
+          },
+          "link": null
+        },
+        {
+          "label": "系数",
+          "name": "scale_by",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale_by"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "Latent",
+          "name": "LATENT",
+          "type": "LATENT",
+          "links": [
+            108
+          ]
+        }
+      ],
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.27.0",
+        "Node name for S&R": "LatentUpscaleBy",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        }
+      },
+      "widgets_values": [
+        "nearest-exact",
+        1.25
+      ]
+    },
+    {
+      "id": 96,
+      "type": "YebanLoraTestXYZGrid",
+      "pos": [
+        1679.5795247798094,
+        6446.280022112689
+      ],
+      "size": [
+        336.7532083851663,
+        229.37660419258282
+      ],
+      "flags": {},
+      "order": 44,
+      "mode": 0,
+      "inputs": [
+        {
+          "label": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 114
+        },
+        {
+          "label": "cell_labels",
+          "name": "cell_labels",
+          "type": "STRING",
+          "link": 115
+        },
+        {
+          "label": "columns",
+          "name": "columns",
+          "type": "INT",
+          "link": 116
+        },
+        {
+          "label": "cells_per_grid",
+          "name": "cells_per_grid",
+          "type": "INT",
+          "link": 117
+        },
+        {
+          "label": "label_height",
+          "name": "label_height",
+          "type": "INT",
+          "widget": {
+            "name": "label_height"
+          },
+          "link": null
+        },
+        {
+          "label": "layout_mode",
+          "name": "layout_mode",
+          "type": "COMBO",
+          "widget": {
+            "name": "layout_mode"
+          },
+          "link": null
+        },
+        {
+          "label": "fixed_columns",
+          "name": "fixed_columns",
+          "type": "INT",
+          "widget": {
+            "name": "fixed_columns"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "xyz_grid",
+          "name": "xyz_grid",
+          "type": "IMAGE",
+          "links": [
+            118
+          ]
+        }
+      ],
+      "properties": {
+        "aux_id": "wsq194/my-custom-comfyui-nodes",
+        "Node name for S&R": "YebanLoraTestXYZGrid",
+        "ue_properties": {
+          "widget_ue_connectable": {},
+          "input_ue_unconnectable": {},
+          "version": "7.8"
+        },
+        "ver": "75acd6f2fd84207b1dba84f08728c02ac900b1bc"
+      },
+      "widgets_values": [
+        44,
+        "自动：单权重网格，多权重分列",
+        4
+      ]
+    }
+  ],
+  "links": [
+    [
+      14,
+      7,
+      0,
+      10,
+      0,
+      "LATENT"
+    ],
+    [
+      20,
+      10,
+      0,
+      14,
+      0,
+      "IMAGE"
+    ],
+    [
+      53,
+      25,
+      0,
+      38,
+      0,
+      "CLIP"
+    ],
+    [
+      62,
+      52,
+      0,
+      7,
+      0,
+      "MODEL"
+    ],
+    [
+      65,
+      36,
+      0,
+      7,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      67,
+      38,
+      0,
+      36,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      68,
+      38,
+      0,
+      7,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      72,
+      57,
+      0,
+      58,
+      0,
+      "LATENT"
+    ],
+    [
+      73,
+      58,
+      0,
+      7,
+      3,
+      "LATENT"
+    ],
+    [
+      74,
+      31,
+      0,
+      10,
+      1,
+      "VAE"
+    ],
+    [
+      75,
+      59,
+      0,
+      52,
+      0,
+      "MODEL"
+    ],
+    [
+      76,
+      61,
+      0,
+      60,
+      0,
+      "MODEL"
+    ],
+    [
+      77,
+      65,
+      0,
+      64,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      78,
+      62,
+      0,
+      65,
+      0,
+      "CLIP"
+    ],
+    [
+      79,
+      60,
+      0,
+      66,
+      0,
+      "MODEL"
+    ],
+    [
+      80,
+      65,
+      0,
+      66,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      81,
+      64,
+      0,
+      66,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      82,
+      70,
+      0,
+      66,
+      3,
+      "LATENT"
+    ],
+    [
+      83,
+      66,
+      0,
+      68,
+      0,
+      "LATENT"
+    ],
+    [
+      84,
+      63,
+      0,
+      68,
+      1,
+      "VAE"
+    ],
+    [
+      85,
+      68,
+      0,
+      69,
+      0,
+      "IMAGE"
+    ],
+    [
+      86,
+      67,
+      0,
+      70,
+      0,
+      "LATENT"
+    ],
+    [
+      88,
+      73,
+      0,
+      75,
+      0,
+      "CLIP"
+    ],
+    [
+      89,
+      75,
+      0,
+      76,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      90,
+      77,
+      0,
+      78,
+      0,
+      "LATENT"
+    ],
+    [
+      92,
+      75,
+      0,
+      79,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      93,
+      76,
+      0,
+      79,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      94,
+      78,
+      0,
+      79,
+      3,
+      "LATENT"
+    ],
+    [
+      95,
+      79,
+      0,
+      80,
+      0,
+      "LATENT"
+    ],
+    [
+      96,
+      74,
+      0,
+      80,
+      1,
+      "VAE"
+    ],
+    [
+      97,
+      80,
+      0,
+      81,
+      0,
+      "IMAGE"
+    ],
+    [
+      99,
+      71,
+      0,
+      83,
+      0,
+      "MODEL"
+    ],
+    [
+      100,
+      83,
+      0,
+      79,
+      0,
+      "MODEL"
+    ],
+    [
+      102,
+      85,
+      2,
+      84,
+      1,
+      "LORA_STACK"
+    ],
+    [
+      103,
+      86,
+      0,
+      85,
+      0,
+      "MODEL"
+    ],
+    [
+      104,
+      89,
+      0,
+      87,
+      0,
+      "CLIP"
+    ],
+    [
+      106,
+      87,
+      0,
+      88,
+      1,
+      "CONDITIONING"
+    ],
+    [
+      107,
+      92,
+      0,
+      88,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      108,
+      95,
+      0,
+      88,
+      3,
+      "LATENT"
+    ],
+    [
+      109,
+      88,
+      0,
+      91,
+      0,
+      "LATENT"
+    ],
+    [
+      110,
+      90,
+      0,
+      91,
+      1,
+      "VAE"
+    ],
+    [
+      111,
+      87,
+      0,
+      92,
+      0,
+      "CONDITIONING"
+    ],
+    [
+      113,
+      94,
+      0,
+      95,
+      0,
+      "LATENT"
+    ],
+    [
+      114,
+      91,
+      0,
+      96,
+      0,
+      "IMAGE"
+    ],
+    [
+      115,
+      84,
+      1,
+      96,
+      1,
+      "STRING"
+    ],
+    [
+      116,
+      84,
+      4,
+      96,
+      2,
+      "INT"
+    ],
+    [
+      117,
+      84,
+      5,
+      96,
+      3,
+      "INT"
+    ],
+    [
+      118,
+      96,
+      0,
+      93,
+      0,
+      "IMAGE"
+    ],
+    [
+      119,
+      85,
+      0,
+      84,
+      0,
+      "MODEL"
+    ],
+    [
+      120,
+      84,
+      0,
+      88,
+      0,
+      "MODEL"
+    ]
+  ],
+  "groups": [
+    {
+      "id": 2,
+      "title": "不启动效果",
+      "bounding": [
+        -4307.727784354483,
+        6131.362437111754,
+        2956.578841113562,
+        1511.1988420702392
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "启动效果",
+      "bounding": [
+        -4299.6418534019,
+        7752.978710011668,
+        2956.578841113562,
+        1511.1988420702392
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 4,
+      "title": "直接使用效果",
+      "bounding": [
+        -4299.613288551953,
+        9363.31896393409,
+        2956.578841113562,
+        1511.1988420702392
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    },
+    {
+      "id": 5,
+      "title": "分层效果测试",
+      "bounding": [
+        -935.3575003984197,
+        6127.233800980195,
+        3151.1345073088632,
+        2462.774332146206
+      ],
+      "color": "#3f789e",
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ue_links": [],
+    "ds": {
+      "scale": 0.39663074744443655,
+      "offset": [
+        1632.8165336454058,
+        -5700.5819658660175
+      ]
+    },
+    "links_added_by_ue": [],
+    "frontendVersion": "1.45.20",
+    "VHS_latentpreview": true,
+    "VHS_latentpreviewrate": 0,
+    "VHS_MetadataImage": true,
+    "VHS_KeepIntermediate": true
+  },
+  "version": 0.4
+}
