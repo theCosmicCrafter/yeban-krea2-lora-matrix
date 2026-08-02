@@ -65,10 +65,41 @@ Krea2 对照：未启用、直接使用 LoRA、六区分层控制，以及控制
 `Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors`，请在导入前将对应 LoRA 放入
 `models/loras/Krea2/`；基础模型、文本编码器和 VAE 也应替换为本机可用的 Krea2 版本。
 
-- [未启用效果](examples/direct-output.png)
-- [直接使用 LoRA](examples/plain-lora-output.png)
-- [六区分层控制](examples/layer-control-effect.png)
-- [分区测试网格](examples/area-test-grid.png)
+所有对照均固定提示词、参考图、seed、latent 尺寸和采样参数；只有 LoRA 的加载方式或分区权重
+发生变化。可直接下载并导入[完整工作流](examples/krea2-layer-control-workflow.json)复现。
+
+### 1. 未启用 LoRA：基线
+
+这是未应用该 LoRA 时的基线，用来排除提示词、模型和参考图本身带来的变化。
+
+<p align="center">
+  <img src="examples/direct-output.png" alt="未启用 LoRA 的基线效果" width="480">
+</p>
+
+### 2. 直接使用 LoRA：整体效果
+
+直接以总权重 `20` 应用 LoRA，作为该 LoRA 的最佳整体效果参照。
+
+<p align="center">
+  <img src="examples/plain-lora-output.png" alt="直接以权重 20 使用 LoRA 的效果" width="480">
+</p>
+
+### 3. 六区分层控制：只调整指定区域
+
+通过六区矩阵将 LoRA 的影响限制到目标区域，展示在同一 LoRA 下可控地改变局部效果，而不是
+简单提高整体强度。
+
+<p align="center">
+  <img src="examples/layer-control-effect.png" alt="六区分层控制的效果" width="480">
+</p>
+
+### 4. 分区测试网格：验证每个区域的影响
+
+测试控制器对同一 LoRA 逐区隔离并由 XYZ 网格标注结果，便于比较六个区域各自带来的视觉变化。
+
+<p align="center">
+  <img src="examples/area-test-grid.png" alt="六区分区测试网格" width="960">
+</p>
 
 > 该示例 LoRA 在此测试条件下需要较高权重才能呈现最佳效果，因此“直接使用”和测试控制器均设为
 > `20`。这是此 LoRA 的推荐示例值，并不是其他 LoRA 的通用默认值。
