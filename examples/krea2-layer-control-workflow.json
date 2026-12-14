@@ -20,19 +20,19 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "model",
           "type": "MODEL",
           "link": 62
         },
         {
-          "label": "正面条件",
+          "label": "positive",
           "name": "positive",
           "type": "CONDITIONING",
           "link": 68
         },
         {
-          "label": "负面条件",
+          "label": "negative",
           "name": "negative",
           "type": "CONDITIONING",
           "link": 65
@@ -44,7 +44,7 @@
           "link": 73
         },
         {
-          "label": "随机种",
+          "label": "seed",
           "name": "seed",
           "type": "INT",
           "widget": {
@@ -53,7 +53,7 @@
           "link": null
         },
         {
-          "label": "步数",
+          "label": "steps",
           "name": "steps",
           "type": "INT",
           "widget": {
@@ -71,7 +71,7 @@
           "link": null
         },
         {
-          "label": "采样器",
+          "label": "sampler_name",
           "name": "sampler_name",
           "type": "COMBO",
           "widget": {
@@ -80,7 +80,7 @@
           "link": null
         },
         {
-          "label": "调度器",
+          "label": "scheduler",
           "name": "scheduler",
           "type": "COMBO",
           "widget": {
@@ -89,7 +89,7 @@
           "link": null
         },
         {
-          "label": "降噪",
+          "label": "denoise",
           "name": "denoise",
           "type": "FLOAT",
           "widget": {
@@ -169,7 +169,7 @@
       ],
       "outputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
@@ -207,7 +207,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "images",
           "type": "IMAGE",
           "link": 20
@@ -215,7 +215,7 @@
       ],
       "outputs": [
         {
-          "label": "图像批次",
+          "label": "image_batch",
           "name": "images",
           "type": "IMAGE",
           "links": []
@@ -249,7 +249,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "CLIP名称",
+          "label": "clip_name",
           "name": "clip_name",
           "type": "COMBO",
           "widget": {
@@ -267,7 +267,7 @@
           "link": null
         },
         {
-          "label": "设备",
+          "label": "device",
           "name": "device",
           "shape": 7,
           "type": "COMBO",
@@ -326,7 +326,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "vae名称",
+          "label": "vae_name",
           "name": "vae_name",
           "type": "COMBO",
           "widget": {
@@ -381,7 +381,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "conditioning",
           "type": "CONDITIONING",
           "link": 67
@@ -389,7 +389,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -433,7 +433,7 @@
           "link": 53
         },
         {
-          "label": "文本",
+          "label": "text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -444,7 +444,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -510,14 +510,14 @@
           ]
         },
         {
-          "label": "作用说明",
-          "name": "作用说明",
+          "label": "Effect Notes",
+          "name": "Effect Notes",
           "type": "STRING",
           "links": null
         },
         {
-          "label": "LoRA权重记录",
-          "name": "LoRA权重记录",
+          "label": "LoRA Weight Record",
+          "name": "LoRA Weight Record",
           "type": "LORA_STACK",
           "links": []
         }
@@ -548,7 +548,7 @@
           "group_states": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "state": "disabled",
               "enabled": false,
               "lora_count": 1,
@@ -558,35 +558,35 @@
           "effective_matrix": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "rows": [
                 {
-                  "area": "构图形体",
+                  "area": "Composition & Form",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "主体特征",
+                  "area": "Subject Features",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "画风笔触",
+                  "area": "Style & Brushwork",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "色彩光影",
+                  "area": "Color & Lighting",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "材质纹理",
+                  "area": "Material & Texture",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "细节质感",
+                  "area": "Detail Quality",
                   "effective_total": 0,
                   "assignments": []
                 }
@@ -606,13 +606,13 @@
           "groups": [
             {
               "id": "functional",
-              "title": "LoRA 作用矩阵",
+              "title": "LoRA Effect Matrix",
               "loras": [
                 {
                   "id": "lora_1785680878438",
                   "visual_index": 0,
                   "on": true,
-                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                   "strength": 1,
                   "txtfusion_mode": "average",
                   "functional_weights": [
@@ -655,7 +655,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "宽度",
+          "label": "width",
           "name": "width",
           "type": "INT",
           "widget": {
@@ -664,7 +664,7 @@
           "link": null
         },
         {
-          "label": "高度",
+          "label": "height",
           "name": "height",
           "type": "INT",
           "widget": {
@@ -673,7 +673,7 @@
           "link": null
         },
         {
-          "label": "批次大小",
+          "label": "batch_size",
           "name": "batch_size",
           "type": "INT",
           "widget": {
@@ -730,7 +730,7 @@
           "link": 72
         },
         {
-          "label": "缩放方法",
+          "label": "upscale_method",
           "name": "upscale_method",
           "type": "COMBO",
           "widget": {
@@ -739,7 +739,7 @@
           "link": null
         },
         {
-          "label": "系数",
+          "label": "scale_by",
           "name": "scale_by",
           "type": "FLOAT",
           "widget": {
@@ -789,7 +789,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "UNET名称",
+          "label": "unet_name",
           "name": "unet_name",
           "type": "COMBO",
           "widget": {
@@ -809,7 +809,7 @@
       ],
       "outputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -864,14 +864,14 @@
           ]
         },
         {
-          "label": "作用说明",
-          "name": "作用说明",
+          "label": "Effect Notes",
+          "name": "Effect Notes",
           "type": "STRING",
           "links": null
         },
         {
-          "label": "LoRA权重记录",
-          "name": "LoRA权重记录",
+          "label": "LoRA Weight Record",
+          "name": "LoRA Weight Record",
           "type": "LORA_STACK",
           "links": []
         }
@@ -902,7 +902,7 @@
           "group_states": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "state": "enabled",
               "enabled": true,
               "lora_count": 1,
@@ -912,25 +912,25 @@
           "effective_matrix": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "rows": [
                 {
-                  "area": "构图形体",
+                  "area": "Composition & Form",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "主体特征",
+                  "area": "Subject Features",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "画风笔触",
+                  "area": "Style & Brushwork",
                   "effective_total": 20,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 10,
                       "top_strength": 2,
                       "effective_weight": 20,
@@ -939,17 +939,17 @@
                   ]
                 },
                 {
-                  "area": "色彩光影",
+                  "area": "Color & Lighting",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "材质纹理",
+                  "area": "Material & Texture",
                   "effective_total": 0,
                   "assignments": []
                 },
                 {
-                  "area": "细节质感",
+                  "area": "Detail Quality",
                   "effective_total": 0,
                   "assignments": []
                 }
@@ -963,7 +963,7 @@
           "analyzed_at": "2026-08-02T14:32:33.311Z",
           "semantics": "structural_delta_energy_not_visual_semantics",
           "loras": {
-            "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors": {
+            "Krea 2\\breast_size_v2_krea2_loraholic.safetensors": {
               "ok": true,
               "error": "",
               "analysis_version": 2,
@@ -976,7 +976,7 @@
               "functional_areas": [
                 {
                   "index": 0,
-                  "name": "构图形体",
+                  "name": "Composition & Form",
                   "blocks": [
                     0,
                     1,
@@ -988,7 +988,7 @@
                 },
                 {
                   "index": 1,
-                  "name": "主体特征",
+                  "name": "Subject Features",
                   "blocks": [
                     4,
                     5,
@@ -1000,7 +1000,7 @@
                 },
                 {
                   "index": 2,
-                  "name": "画风笔触",
+                  "name": "Style & Brushwork",
                   "blocks": [
                     8,
                     9,
@@ -1012,7 +1012,7 @@
                 },
                 {
                   "index": 3,
-                  "name": "色彩光影",
+                  "name": "Color & Lighting",
                   "blocks": [
                     12,
                     13,
@@ -1024,7 +1024,7 @@
                 },
                 {
                   "index": 4,
-                  "name": "材质纹理",
+                  "name": "Material & Texture",
                   "blocks": [
                     16,
                     17,
@@ -1037,7 +1037,7 @@
                 },
                 {
                   "index": 5,
-                  "name": "细节质感",
+                  "name": "Detail Quality",
                   "blocks": [
                     21,
                     22,
@@ -1070,13 +1070,13 @@
           "groups": [
             {
               "id": "functional",
-              "title": "LoRA 作用矩阵",
+              "title": "LoRA Effect Matrix",
               "loras": [
                 {
                   "id": "lora_1785680878438",
                   "visual_index": 0,
                   "on": true,
-                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                   "strength": 2,
                   "txtfusion_mode": "average",
                   "functional_weights": [
@@ -1119,7 +1119,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "UNET名称",
+          "label": "unet_name",
           "name": "unet_name",
           "type": "COMBO",
           "widget": {
@@ -1139,7 +1139,7 @@
       ],
       "outputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -1178,7 +1178,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "CLIP名称",
+          "label": "clip_name",
           "name": "clip_name",
           "type": "COMBO",
           "widget": {
@@ -1196,7 +1196,7 @@
           "link": null
         },
         {
-          "label": "设备",
+          "label": "device",
           "name": "device",
           "shape": 7,
           "type": "COMBO",
@@ -1255,7 +1255,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "vae名称",
+          "label": "vae_name",
           "name": "vae_name",
           "type": "COMBO",
           "widget": {
@@ -1310,7 +1310,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "conditioning",
           "type": "CONDITIONING",
           "link": 77
@@ -1318,7 +1318,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -1362,7 +1362,7 @@
           "link": 78
         },
         {
-          "label": "文本",
+          "label": "text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -1373,7 +1373,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -1423,19 +1423,19 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "model",
           "type": "MODEL",
           "link": 79
         },
         {
-          "label": "正面条件",
+          "label": "positive",
           "name": "positive",
           "type": "CONDITIONING",
           "link": 80
         },
         {
-          "label": "负面条件",
+          "label": "negative",
           "name": "negative",
           "type": "CONDITIONING",
           "link": 81
@@ -1447,7 +1447,7 @@
           "link": 82
         },
         {
-          "label": "随机种",
+          "label": "seed",
           "name": "seed",
           "type": "INT",
           "widget": {
@@ -1456,7 +1456,7 @@
           "link": null
         },
         {
-          "label": "步数",
+          "label": "steps",
           "name": "steps",
           "type": "INT",
           "widget": {
@@ -1474,7 +1474,7 @@
           "link": null
         },
         {
-          "label": "采样器",
+          "label": "sampler_name",
           "name": "sampler_name",
           "type": "COMBO",
           "widget": {
@@ -1483,7 +1483,7 @@
           "link": null
         },
         {
-          "label": "调度器",
+          "label": "scheduler",
           "name": "scheduler",
           "type": "COMBO",
           "widget": {
@@ -1492,7 +1492,7 @@
           "link": null
         },
         {
-          "label": "降噪",
+          "label": "denoise",
           "name": "denoise",
           "type": "FLOAT",
           "widget": {
@@ -1556,7 +1556,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "宽度",
+          "label": "width",
           "name": "width",
           "type": "INT",
           "widget": {
@@ -1565,7 +1565,7 @@
           "link": null
         },
         {
-          "label": "高度",
+          "label": "height",
           "name": "height",
           "type": "INT",
           "widget": {
@@ -1574,7 +1574,7 @@
           "link": null
         },
         {
-          "label": "批次大小",
+          "label": "batch_size",
           "name": "batch_size",
           "type": "INT",
           "widget": {
@@ -1641,7 +1641,7 @@
       ],
       "outputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
@@ -1679,7 +1679,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "images",
           "type": "IMAGE",
           "link": 85
@@ -1687,7 +1687,7 @@
       ],
       "outputs": [
         {
-          "label": "图像批次",
+          "label": "image_batch",
           "name": "images",
           "type": "IMAGE",
           "links": []
@@ -1727,7 +1727,7 @@
           "link": 86
         },
         {
-          "label": "缩放方法",
+          "label": "upscale_method",
           "name": "upscale_method",
           "type": "COMBO",
           "widget": {
@@ -1736,7 +1736,7 @@
           "link": null
         },
         {
-          "label": "系数",
+          "label": "scale_by",
           "name": "scale_by",
           "type": "FLOAT",
           "widget": {
@@ -1786,7 +1786,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "UNET名称",
+          "label": "unet_name",
           "name": "unet_name",
           "type": "COMBO",
           "widget": {
@@ -1806,7 +1806,7 @@
       ],
       "outputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -1845,7 +1845,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "CLIP名称",
+          "label": "clip_name",
           "name": "clip_name",
           "type": "COMBO",
           "widget": {
@@ -1863,7 +1863,7 @@
           "link": null
         },
         {
-          "label": "设备",
+          "label": "device",
           "name": "device",
           "shape": 7,
           "type": "COMBO",
@@ -1922,7 +1922,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "vae名称",
+          "label": "vae_name",
           "name": "vae_name",
           "type": "COMBO",
           "widget": {
@@ -1985,7 +1985,7 @@
           "link": 88
         },
         {
-          "label": "文本",
+          "label": "text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -1996,7 +1996,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -2046,7 +2046,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "conditioning",
           "type": "CONDITIONING",
           "link": 89
@@ -2054,7 +2054,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -2090,7 +2090,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "宽度",
+          "label": "width",
           "name": "width",
           "type": "INT",
           "widget": {
@@ -2099,7 +2099,7 @@
           "link": null
         },
         {
-          "label": "高度",
+          "label": "height",
           "name": "height",
           "type": "INT",
           "widget": {
@@ -2108,7 +2108,7 @@
           "link": null
         },
         {
-          "label": "批次大小",
+          "label": "batch_size",
           "name": "batch_size",
           "type": "INT",
           "widget": {
@@ -2165,7 +2165,7 @@
           "link": 90
         },
         {
-          "label": "缩放方法",
+          "label": "upscale_method",
           "name": "upscale_method",
           "type": "COMBO",
           "widget": {
@@ -2174,7 +2174,7 @@
           "link": null
         },
         {
-          "label": "系数",
+          "label": "scale_by",
           "name": "scale_by",
           "type": "FLOAT",
           "widget": {
@@ -2224,19 +2224,19 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "model",
           "type": "MODEL",
           "link": 100
         },
         {
-          "label": "正面条件",
+          "label": "positive",
           "name": "positive",
           "type": "CONDITIONING",
           "link": 92
         },
         {
-          "label": "负面条件",
+          "label": "negative",
           "name": "negative",
           "type": "CONDITIONING",
           "link": 93
@@ -2248,7 +2248,7 @@
           "link": 94
         },
         {
-          "label": "随机种",
+          "label": "seed",
           "name": "seed",
           "type": "INT",
           "widget": {
@@ -2257,7 +2257,7 @@
           "link": null
         },
         {
-          "label": "步数",
+          "label": "steps",
           "name": "steps",
           "type": "INT",
           "widget": {
@@ -2275,7 +2275,7 @@
           "link": null
         },
         {
-          "label": "采样器",
+          "label": "sampler_name",
           "name": "sampler_name",
           "type": "COMBO",
           "widget": {
@@ -2284,7 +2284,7 @@
           "link": null
         },
         {
-          "label": "调度器",
+          "label": "scheduler",
           "name": "scheduler",
           "type": "COMBO",
           "widget": {
@@ -2293,7 +2293,7 @@
           "link": null
         },
         {
-          "label": "降噪",
+          "label": "denoise",
           "name": "denoise",
           "type": "FLOAT",
           "widget": {
@@ -2373,7 +2373,7 @@
       ],
       "outputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
@@ -2411,7 +2411,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "images",
           "type": "IMAGE",
           "link": 97
@@ -2419,7 +2419,7 @@
       ],
       "outputs": [
         {
-          "label": "图像批次",
+          "label": "image_batch",
           "name": "images",
           "type": "IMAGE",
           "links": []
@@ -2453,13 +2453,13 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "model",
           "type": "MODEL",
           "link": 99
         },
         {
-          "label": "LoRA名称",
+          "label": "lora_name",
           "name": "lora_name",
           "type": "COMBO",
           "widget": {
@@ -2468,7 +2468,7 @@
           "link": null
         },
         {
-          "label": "模型强度",
+          "label": "strength_model",
           "name": "strength_model",
           "type": "FLOAT",
           "widget": {
@@ -2479,7 +2479,7 @@
       ],
       "outputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -2498,7 +2498,7 @@
         }
       },
       "widgets_values": [
-        "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+        "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
         20
       ]
     },
@@ -2524,8 +2524,8 @@
           "link": 119
         },
         {
-          "label": "LoRA权重记录",
-          "name": "LoRA权重记录",
+          "label": "lora_weight_record",
+          "name": "lora_weight_record",
           "type": "LORA_STACK",
           "link": 102
         },
@@ -2665,7 +2665,7 @@
             {
               "group_id": "functional",
               "lora_id": "lora_1785680878438",
-              "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+              "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
               "uniform_enabled": true,
               "uniform_total_weight": 20,
               "total_weights": [
@@ -2687,7 +2687,7 @@
         true,
         64,
         "controller_total_weights",
-        "{\"version\":2,\"default_weights\":[1,1,1,1,1,1],\"loras\":[{\"group_id\":\"functional\",\"lora_id\":\"lora_1785680878438\",\"lora\":\"Krea2\\\\大奶滴breast_size_v2_krea2_loraholic.safetensors\",\"uniform_enabled\":true,\"uniform_total_weight\":20,\"total_weights\":[1,1,1,1,1,1]}]}",
+        "{\"version\":2,\"default_weights\":[1,1,1,1,1,1],\"loras\":[{\"group_id\":\"functional\",\"lora_id\":\"lora_1785680878438\",\"lora\":\"Krea 2\\\\breast_size_v2_krea2_loraholic.safetensors\",\"uniform_enabled\":true,\"uniform_total_weight\":20,\"total_weights\":[1,1,1,1,1,1]}]}",
         "",
         ""
       ]
@@ -2724,14 +2724,14 @@
           ]
         },
         {
-          "label": "作用说明",
-          "name": "作用说明",
+          "label": "Effect Notes",
+          "name": "Effect Notes",
           "type": "STRING",
           "links": null
         },
         {
-          "label": "LoRA权重记录",
-          "name": "LoRA权重记录",
+          "label": "LoRA Weight Record",
+          "name": "LoRA Weight Record",
           "type": "LORA_STACK",
           "links": [
             102
@@ -2764,7 +2764,7 @@
           "group_states": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "state": "enabled",
               "enabled": true,
               "lora_count": 1,
@@ -2774,15 +2774,15 @@
           "effective_matrix": [
             {
               "group_id": "functional",
-              "group_title": "LoRA 作用矩阵",
+              "group_title": "LoRA Effect Matrix",
               "rows": [
                 {
-                  "area": "构图形体",
+                  "area": "Composition & Form",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2791,12 +2791,12 @@
                   ]
                 },
                 {
-                  "area": "主体特征",
+                  "area": "Subject Features",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2805,12 +2805,12 @@
                   ]
                 },
                 {
-                  "area": "画风笔触",
+                  "area": "Style & Brushwork",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2819,12 +2819,12 @@
                   ]
                 },
                 {
-                  "area": "色彩光影",
+                  "area": "Color & Lighting",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2833,12 +2833,12 @@
                   ]
                 },
                 {
-                  "area": "材质纹理",
+                  "area": "Material & Texture",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2847,12 +2847,12 @@
                   ]
                 },
                 {
-                  "area": "细节质感",
+                  "area": "Detail Quality",
                   "effective_total": 1,
                   "assignments": [
                     {
                       "lora_id": "lora_1785680878438",
-                      "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                      "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                       "assignment_weight": 1,
                       "top_strength": 1,
                       "effective_weight": 1,
@@ -2870,7 +2870,7 @@
           "analyzed_at": "2026-08-02T14:38:30.184Z",
           "semantics": "structural_delta_energy_not_visual_semantics",
           "loras": {
-            "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors": {
+            "Krea 2\\breast_size_v2_krea2_loraholic.safetensors": {
               "ok": true,
               "error": "",
               "analysis_version": 2,
@@ -2883,7 +2883,7 @@
               "functional_areas": [
                 {
                   "index": 0,
-                  "name": "构图形体",
+                  "name": "Composition & Form",
                   "blocks": [
                     0,
                     1,
@@ -2895,7 +2895,7 @@
                 },
                 {
                   "index": 1,
-                  "name": "主体特征",
+                  "name": "Subject Features",
                   "blocks": [
                     4,
                     5,
@@ -2907,7 +2907,7 @@
                 },
                 {
                   "index": 2,
-                  "name": "画风笔触",
+                  "name": "Style & Brushwork",
                   "blocks": [
                     8,
                     9,
@@ -2919,7 +2919,7 @@
                 },
                 {
                   "index": 3,
-                  "name": "色彩光影",
+                  "name": "Color & Lighting",
                   "blocks": [
                     12,
                     13,
@@ -2931,7 +2931,7 @@
                 },
                 {
                   "index": 4,
-                  "name": "材质纹理",
+                  "name": "Material & Texture",
                   "blocks": [
                     16,
                     17,
@@ -2944,7 +2944,7 @@
                 },
                 {
                   "index": 5,
-                  "name": "细节质感",
+                  "name": "Detail Quality",
                   "blocks": [
                     21,
                     22,
@@ -2977,13 +2977,13 @@
           "groups": [
             {
               "id": "functional",
-              "title": "LoRA 作用矩阵",
+              "title": "LoRA Effect Matrix",
               "loras": [
                 {
                   "id": "lora_1785680878438",
                   "visual_index": 0,
                   "on": true,
-                  "lora": "Krea2\\大奶滴breast_size_v2_krea2_loraholic.safetensors",
+                  "lora": "Krea 2\\breast_size_v2_krea2_loraholic.safetensors",
                   "strength": 1,
                   "txtfusion_mode": "average",
                   "functional_weights": [
@@ -3026,7 +3026,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "UNET名称",
+          "label": "unet_name",
           "name": "unet_name",
           "type": "COMBO",
           "widget": {
@@ -3046,7 +3046,7 @@
       ],
       "outputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "MODEL",
           "type": "MODEL",
           "links": [
@@ -3093,7 +3093,7 @@
           "link": 104
         },
         {
-          "label": "文本",
+          "label": "text",
           "name": "text",
           "type": "STRING",
           "widget": {
@@ -3104,7 +3104,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -3154,19 +3154,19 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "模型",
+          "label": "model",
           "name": "model",
           "type": "MODEL",
           "link": 120
         },
         {
-          "label": "正面条件",
+          "label": "positive",
           "name": "positive",
           "type": "CONDITIONING",
           "link": 106
         },
         {
-          "label": "负面条件",
+          "label": "negative",
           "name": "negative",
           "type": "CONDITIONING",
           "link": 107
@@ -3178,7 +3178,7 @@
           "link": 108
         },
         {
-          "label": "随机种",
+          "label": "seed",
           "name": "seed",
           "type": "INT",
           "widget": {
@@ -3187,7 +3187,7 @@
           "link": null
         },
         {
-          "label": "步数",
+          "label": "steps",
           "name": "steps",
           "type": "INT",
           "widget": {
@@ -3205,7 +3205,7 @@
           "link": null
         },
         {
-          "label": "采样器",
+          "label": "sampler_name",
           "name": "sampler_name",
           "type": "COMBO",
           "widget": {
@@ -3214,7 +3214,7 @@
           "link": null
         },
         {
-          "label": "调度器",
+          "label": "scheduler",
           "name": "scheduler",
           "type": "COMBO",
           "widget": {
@@ -3223,7 +3223,7 @@
           "link": null
         },
         {
-          "label": "降噪",
+          "label": "denoise",
           "name": "denoise",
           "type": "FLOAT",
           "widget": {
@@ -3287,7 +3287,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "CLIP名称",
+          "label": "clip_name",
           "name": "clip_name",
           "type": "COMBO",
           "widget": {
@@ -3305,7 +3305,7 @@
           "link": null
         },
         {
-          "label": "设备",
+          "label": "device",
           "name": "device",
           "shape": 7,
           "type": "COMBO",
@@ -3364,7 +3364,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "vae名称",
+          "label": "vae_name",
           "name": "vae_name",
           "type": "COMBO",
           "widget": {
@@ -3435,7 +3435,7 @@
       ],
       "outputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
@@ -3473,7 +3473,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "conditioning",
           "type": "CONDITIONING",
           "link": 111
@@ -3481,7 +3481,7 @@
       ],
       "outputs": [
         {
-          "label": "条件",
+          "label": "conditioning",
           "name": "CONDITIONING",
           "type": "CONDITIONING",
           "links": [
@@ -3517,7 +3517,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "图像",
+          "label": "image",
           "name": "images",
           "type": "IMAGE",
           "link": 118
@@ -3525,7 +3525,7 @@
       ],
       "outputs": [
         {
-          "label": "图像批次",
+          "label": "image_batch",
           "name": "images",
           "type": "IMAGE",
           "links": []
@@ -3559,7 +3559,7 @@
       "mode": 0,
       "inputs": [
         {
-          "label": "宽度",
+          "label": "width",
           "name": "width",
           "type": "INT",
           "widget": {
@@ -3568,7 +3568,7 @@
           "link": null
         },
         {
-          "label": "高度",
+          "label": "height",
           "name": "height",
           "type": "INT",
           "widget": {
@@ -3577,7 +3577,7 @@
           "link": null
         },
         {
-          "label": "批次大小",
+          "label": "batch_size",
           "name": "batch_size",
           "type": "INT",
           "widget": {
@@ -3634,7 +3634,7 @@
           "link": 113
         },
         {
-          "label": "缩放方法",
+          "label": "upscale_method",
           "name": "upscale_method",
           "type": "COMBO",
           "widget": {
@@ -3643,7 +3643,7 @@
           "link": null
         },
         {
-          "label": "系数",
+          "label": "scale_by",
           "name": "scale_by",
           "type": "FLOAT",
           "widget": {
@@ -3766,7 +3766,7 @@
       },
       "widgets_values": [
         44,
-        "自动：单权重网格，多权重分列",
+        "Auto: grid / weight columns",
         4
       ]
     }
@@ -4176,7 +4176,7 @@
   "groups": [
     {
       "id": 2,
-      "title": "不启动效果",
+      "title": "Disabled Effect",
       "bounding": [
         -4307.727784354483,
         6131.362437111754,
@@ -4188,7 +4188,7 @@
     },
     {
       "id": 3,
-      "title": "启动效果",
+      "title": "Enabled Effect",
       "bounding": [
         -4299.6418534019,
         7752.978710011668,
@@ -4200,7 +4200,7 @@
     },
     {
       "id": 4,
-      "title": "直接使用效果",
+      "title": "Direct Use Effect",
       "bounding": [
         -4299.613288551953,
         9363.31896393409,
@@ -4212,7 +4212,7 @@
     },
     {
       "id": 5,
-      "title": "分层效果测试",
+      "title": "Layered Effect Test",
       "bounding": [
         -935.3575003984197,
         6127.233800980195,

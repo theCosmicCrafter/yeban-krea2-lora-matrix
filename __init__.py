@@ -1,4 +1,8 @@
-"""Standalone registration entry for the Yeban Krea2 LoRA Matrix node pack."""
+"""Standalone registration entry for the Yeban Krea2 LoRA Matrix node pack.
+
+EN — English-translated copy of the original Chinese release
+(upstream: wsq194/yeban-krea2-lora-matrix).
+"""
 
 from .krea2_lora_layer_matrix_v2 import (
     NODE_CLASS_MAPPINGS as MATRIX_NODE_CLASS_MAPPINGS,
@@ -36,10 +40,10 @@ TEST_NODES = {
 
 for node_id in CONTROL_NODES:
     if node_id in NODE_CLASS_MAPPINGS:
-        NODE_CLASS_MAPPINGS[node_id].CATEGORY = "🌙 夜半工作室/Krea2/LoRA控制"
+        NODE_CLASS_MAPPINGS[node_id].CATEGORY = "🌙 Yeban Studio/Krea2/LoRA Control"
 for node_id in TEST_NODES:
     if node_id in NODE_CLASS_MAPPINGS:
-        NODE_CLASS_MAPPINGS[node_id].CATEGORY = "🌙 夜半工作室/Krea2/LoRA测试"
+        NODE_CLASS_MAPPINGS[node_id].CATEGORY = "🌙 Yeban Studio/Krea2/LoRA Testing"
 
 WEB_DIRECTORY = "./web/js"
 

@@ -9,7 +9,7 @@ const SEGMENT_VERSION = "krea2_dit_blocks_0_27_v1";
 const PAD = 10;
 const COLORS = ["#7fa7ff", "#a8cf45", "#f47b20", "#b889ff", "#55c7d9", "#ff6f91", "#d7b84b", "#55c98b"];
 const TXTFUSION_MODES = ["average", "off", "full"];
-const TXTFUSION_LABELS = { average: "自动平均", off: "关闭", full: "完整跟随" };
+const TXTFUSION_LABELS = { average: "Auto avg", off: "Off", full: "Full" };
 const POST_SCALE_STATE_PROPERTY = "krea2_matrix_post_group_scales";
 const FUNCTIONAL_POST_STATE_PROPERTY = "krea2_functional_post_group_scales_v3";
 const EXECUTION_STATE_PROPERTY = "krea2_functional_last_execution";
@@ -19,20 +19,20 @@ const ENERGY_STATE_PROPERTY = "krea2_lora_energy_analysis_v1";
 const TEST_CONTROLLER_STATE_PROPERTY = "krea2_matrix_test_controller_v1";
 const MATRIX_MODE_WEIGHTED_MIX = "weighted_mix";
 const LAYERS = [
-  "构图、布局", "人物姿势、物体形状", "画面层次关系", "体型、服装、物体外形",
-  "主色调", "衣服结构、配件", "脸部、手部、局部部位", "画风、明暗、氛围、质感倾向",
-  "花纹、发丝、织物、纹理", "小细节、画面质感", "轮廓、饰品、局部细节", "锐度、颗粒感",
+  "Composition, layout", "Poses, object shapes", "Image layering", "Body, clothing, outlines",
+  "Dominant palette", "Clothing, accessories", "Face, hands, local parts", "Style, shading, mood",
+  "Patterns, hair, texture", "Small details, image feel", "Contours, ornaments, details", "Sharpness, grain",
 ];
 const FUNCTIONAL_AREAS = [
-  { name: "构图形体", segments: [0, 1], blocks: "blocks 0–3" },
-  { name: "主体特征", segments: [2, 3], blocks: "blocks 4–7" },
-  { name: "画风笔触", segments: [4, 5], blocks: "blocks 8–11" },
-  { name: "色彩光影", segments: [6, 7], blocks: "blocks 12–15" },
-  { name: "材质纹理", segments: [8, 9], blocks: "blocks 16–20" },
-  { name: "细节质感", segments: [10, 11], blocks: "blocks 21–27" },
+  { name: "Composition & Form", segments: [0, 1], blocks: "blocks 0-3" },
+  { name: "Subject Features", segments: [2, 3], blocks: "blocks 4-7" },
+  { name: "Style & Brushwork", segments: [4, 5], blocks: "blocks 8-11" },
+  { name: "Color & Lighting", segments: [6, 7], blocks: "blocks 12-15" },
+  { name: "Material & Texture", segments: [8, 9], blocks: "blocks 16-20" },
+  { name: "Detail Quality", segments: [10, 11], blocks: "blocks 21-27" },
 ];
 const FUNCTIONAL_LAYERS = FUNCTIONAL_AREAS.map(area => area.name);
-const DEFAULT_GROUP = { id: "photography", title: "摄影分组", loras: [] };
+const DEFAULT_GROUP = { id: "photography", title: "Photography", loras: [] };
 // Total-column warning thresholds: stacking many LoRAs on one segment burns it.
 const TOTAL_WARN = 2.5;
 const TOTAL_DANGER = 4.0;
@@ -53,7 +53,7 @@ function coverageOf(name) {
   return name ? coverageCache.get(name) : null;
 }
 function compactEnergyResult(result) {
-  if (!(result && typeof result === "object")) return { ok: false, error: "无响应" };
+  if (!(result && typeof result === "object")) return { ok: false, error: "No response" };
   return {
     ok: result.ok === true,
     error: result.error || "",
@@ -92,8 +92,8 @@ function energyStatusFromProperties(node) {
   const stored = node?.properties?.[ENERGY_STATE_PROPERTY];
   const entries = Object.values(stored?.loras || {});
   const success = entries.filter(item => item?.ok).length;
-  if (!entries.length) return "结构能量：未分析";
-  return `结构能量：已记录 ${success}/${entries.length}`;
+  if (!entries.length) return "Structural energy: not analyzed";
+  return `Structural energy: recorded ${success}/${entries.length}`;
 }
 // A segment is dead when we know the coverage AND that segment has no patch.
 // Unknown coverage must never grey a cell out - fail open, not closed.
@@ -120,7 +120,7 @@ function requestCoverage(names) {
         body: JSON.stringify({ loras: batch }),
       });
       const data = await response.json();
-      for (const name of batch) coverageCache.set(name, data?.coverage?.[name] || { ok: false, error: "无响应" });
+      for (const name of batch) coverageCache.set(name, data?.coverage?.[name] || { ok: false, error: "No response" });
     } catch (error) {
       console.error(`[${EXTENSION}] coverage`, error);
       // Cache the failure so we do not hammer the endpoint on every repaint.
@@ -146,12 +146,12 @@ async function analyzeMatrixEnergy(node) {
     (node.matrixGroups || []).flatMap(group => (group.loras || []).map(item => item.lora)).filter(Boolean),
   )];
   if (!names.length) {
-    node.energyAnalysisStatus = "结构能量：没有可分析的 LoRA";
+    node.energyAnalysisStatus = "Structural energy: no LoRA to analyze";
     node.setDirtyCanvas?.(true, true);
     return;
   }
   node.energyAnalysisRunning = true;
-  node.energyAnalysisStatus = `结构能量：分析中 0/${names.length}`;
+  node.energyAnalysisStatus = `Structural energy: analyzing 0/${names.length}`;
   node.setDirtyCanvas?.(true, true);
   try {
     const response = await api.fetchApi("/yeban/krea2_lora_energy", {
@@ -178,11 +178,11 @@ async function analyzeMatrixEnergy(node) {
     };
 
     const failed = names.length - success;
-    const failureText = failed ? ` · 失败 ${failed}` : "";
-    node.energyAnalysisStatus = `结构能量：完成 ${success}/${names.length}${failureText}`;
+    const failureText = failed ? ` · failed ${failed}` : "";
+    node.energyAnalysisStatus = `Structural energy: done ${success}/${names.length}${failureText}`;
   } catch (error) {
     console.error(`[${EXTENSION}] energy analysis`, error);
-    node.energyAnalysisStatus = `结构能量：分析失败 · ${String(error?.message || error)}`;
+    node.energyAnalysisStatus = `Structural energy: analysis failed · ${String(error?.message || error)}`;
   } finally {
     node.energyAnalysisRunning = false;
     node.setDirtyCanvas?.(true, true);
@@ -266,7 +266,7 @@ function unlockAllMatrix(node) {
   node.setDirtyCanvas?.(true, true);
 }
 function pushMatrixUndo(node, label) {
-  editorState(node).undo = { label: String(label || "矩阵操作"), groups: clone(node.matrixGroups || []) };
+  editorState(node).undo = { label: String(label || "matrix operation"), groups: clone(node.matrixGroups || []) };
 }
 function restoreMatrixUndo(node) {
   const state = editorState(node), undo = state.undo;
@@ -287,8 +287,8 @@ function copyMatrixRow(node, group, layer) {
 }
 function pasteMatrixRow(node, group, layer) {
   const clipboard = editorState(node).clipboard;
-  if (clipboard?.kind !== "row") { alert("剪贴板里没有区域行权重。"); return; }
-  pushMatrixUndo(node, `粘贴 ${FUNCTIONAL_LAYERS[layer]}`);
+  if (clipboard?.kind !== "row") { alert("No zone-row weights in the clipboard."); return; }
+  pushMatrixUndo(node, `Paste ${FUNCTIONAL_LAYERS[layer]}`);
   const byId = new Map((clipboard.values || []).map(value => [value.id, value]));
   for (const [index, item] of (group.loras || []).entries()) {
     if (isCellLocked(node, group, item, layer)) continue;
@@ -302,25 +302,25 @@ function copyMatrixColumn(node, group, item) {
 }
 function pasteMatrixColumn(node, group, item) {
   const clipboard = editorState(node).clipboard;
-  if (clipboard?.kind !== "column") { alert("剪贴板里没有 LoRA 列权重。"); return; }
-  pushMatrixUndo(node, `粘贴 ${labelFor(item.visual_index)} 列`);
+  if (clipboard?.kind !== "column") { alert("No LoRA column weights in the clipboard."); return; }
+  pushMatrixUndo(node, `Paste column ${labelFor(item.visual_index)}`);
   for (let layer = 0; layer < FUNCTIONAL_LAYERS.length; layer += 1) {
     if (!isCellLocked(node, group, item, layer)) item.functional_weights[layer] = Number(clipboard.values?.[layer] || 0);
   }
   node.setDirtyCanvas?.(true, true);
 }
 function clearMatrixRow(node, group, layer) {
-  pushMatrixUndo(node, `清零 ${FUNCTIONAL_LAYERS[layer]}`);
+  pushMatrixUndo(node, `Clear ${FUNCTIONAL_LAYERS[layer]}`);
   for (const item of group.loras || []) if (!isCellLocked(node, group, item, layer)) item.functional_weights[layer] = 0;
   node.setDirtyCanvas?.(true, true);
 }
 function clearMatrixColumn(node, group, item) {
-  pushMatrixUndo(node, `清零 ${labelFor(item.visual_index)} 列`);
+  pushMatrixUndo(node, `Clear column ${labelFor(item.visual_index)}`);
   for (let layer = 0; layer < FUNCTIONAL_LAYERS.length; layer += 1) if (!isCellLocked(node, group, item, layer)) item.functional_weights[layer] = 0;
   node.setDirtyCanvas?.(true, true);
 }
 function clearUnlockedMatrix(node) {
-  pushMatrixUndo(node, "清零全部未锁定单元");
+  pushMatrixUndo(node, "Clear all unlocked cells");
   for (const group of node.matrixGroups || []) for (const item of group.loras || []) for (let layer = 0; layer < FUNCTIONAL_LAYERS.length; layer += 1) {
     if (!isCellLocked(node, group, item, layer)) item.functional_weights[layer] = 0;
   }
@@ -330,8 +330,8 @@ function isolateMatrixCell(node, group, item, layer) {
   const locked = (node.matrixGroups || []).some(candidateGroup => (candidateGroup.loras || []).some(candidate =>
     Array.from({ length: FUNCTIONAL_LAYERS.length }, (_, index) => index).some(index => isCellLocked(node, candidateGroup, candidate, index))
   ));
-  if (locked) { alert("存在锁定的行或列。请先解锁，再执行单 LoRA / 单区域隔离。"); return; }
-  pushMatrixUndo(node, `${labelFor(item.visual_index)} · ${FUNCTIONAL_LAYERS[layer]} 隔离`);
+  if (locked) { alert("Some rows or columns are locked. Unlock them before running single-LoRA / single-zone isolation."); return; }
+  pushMatrixUndo(node, `${labelFor(item.visual_index)} · ${FUNCTIONAL_LAYERS[layer]} isolate`);
   const state = editorState(node);
   const backup = state.solo?.backup || captureOnStates(node);
   for (const candidateGroup of node.matrixGroups || []) for (const candidate of candidateGroup.loras || []) candidate.on = candidate === item;
@@ -350,7 +350,7 @@ function presetStore(node) {
   return store;
 }
 function saveMatrixPreset(node, event) {
-  app.canvas.prompt("预设名称", `矩阵预设 ${presetStore(node).items.length + 1}`, value => {
+  app.canvas.prompt("Preset name", `Matrix preset ${presetStore(node).items.length + 1}`, value => {
     const name = String(value || "").trim();
     if (!name) return;
     const store = presetStore(node);
@@ -362,7 +362,7 @@ function saveMatrixPreset(node, event) {
 }
 function loadMatrixPreset(node, preset) {
   if (!preset?.groups) return;
-  pushMatrixUndo(node, `加载预设 ${preset.name}`);
+  pushMatrixUndo(node, `Load preset ${preset.name}`);
   node.matrixGroups = normalizeGroups({ groups: clone(preset.groups) }, true);
   editorState(node).solo = null;
   rebuildLoader(node);
@@ -407,7 +407,7 @@ function hatch(ctx, x, y, w, h, step = 6) {
   ctx.stroke();
   ctx.restore();
 }
-function fit(ctx, value, width) { let out = String(value || "未选择 LoRA").split(/[\\/]/).pop(); while (out.length > 4 && ctx.measureText(out).width > width) out = out.slice(0, -1); return String(value || "").split(/[\\/]/).pop() === out ? out : `${out}...`; }
+function fit(ctx, value, width) { let out = String(value || "No LoRA selected").split(/[\\/]/).pop(); while (out.length > 4 && ctx.measureText(out).width > width) out = out.slice(0, -1); return String(value || "").split(/[\\/]/).pop() === out ? out : `${out}...`; }
 function labelFor(index) { let value = Math.max(0, Number(index) || 0), out = ""; do { out = String.fromCharCode(65 + (value % 26)) + out; value = Math.floor(value / 26) - 1; } while (value >= 0); return out; }
 function colorFor(lora) { return COLORS[(Number(lora?.visual_index) || 0) % COLORS.length]; }
 function normalizeWeights(value) { return LAYERS.map((_, index) => Math.max(0, Math.min(10, Number(value?.[index] ?? 1) || 0))); }
@@ -460,8 +460,8 @@ async function getLoras(force = false) {
 }
 function chooseLora(event, callback) {
   getLoras().then(items => {
-    if (!items.length) { alert("没有读取到 LoRA 列表"); return; }
-    new LiteGraph.ContextMenu(items, { event, title: "选择 LoRA", className: "dark", callback: value => typeof value === "string" && callback(value) });
+    if (!items.length) { alert("No LoRA list received"); return; }
+    new LiteGraph.ContextMenu(items, { event, title: "Select LoRA", className: "dark", callback: value => typeof value === "string" && callback(value) });
   });
 }
 function nextVisualIndex(group) {
@@ -486,18 +486,18 @@ function normalizeLora(raw = {}, index = 0, functional = false) {
 }
 function normalizeGroups(value, functional = false) {
   const fallback = functional
-    ? { id: "functional", title: "LoRA 作用矩阵", loras: [] }
+    ? { id: "functional", title: "LoRA Effect Matrix", loras: [] }
     : DEFAULT_GROUP;
   const source = Array.isArray(value?.groups) && value.groups.length ? value.groups : [fallback];
   const seen = new Set();
   return source.map((group, index) => ({
     id: safeId(group?.id, `group_${index + 1}`),
-    title: String(group?.title || `分组 ${index + 1}`),
+    title: String(group?.title || `Group ${index + 1}`),
     loras: (Array.isArray(group?.loras) ? group.loras : []).map((item, loraIndex) => normalizeLora(item, loraIndex, functional)),
   })).filter(group => !seen.has(group.id) && seen.add(group.id));
 }
 function renameGroup(node, group, event) {
-  app.canvas.prompt("分组名称", group.title, value => {
+  app.canvas.prompt("Group name", group.title, value => {
     if (String(value || "").trim()) {
       group.title = String(value).trim();
       rebuildLoader(node);
@@ -506,21 +506,21 @@ function renameGroup(node, group, event) {
 }
 function groupMenuItems(node, group) {
   const index = node.matrixGroups.indexOf(group);
-  const items = [{ content: "重命名", callback: () => renameGroup(node, group) }];
+  const items = [{ content: "Rename", callback: () => renameGroup(node, group) }];
   if (node.functionalMatrixV2) {
     items.push(
       null,
-      { content: "全部启用", callback: () => { exitMatrixSolo(node); for (const item of group.loras || []) item.on = true; node.setDirtyCanvas?.(true, true); } },
-      { content: "全部 Mute", callback: () => { exitMatrixSolo(node); for (const item of group.loras || []) item.on = false; node.setDirtyCanvas?.(true, true); } },
-      { content: "清零本组未锁定单元", callback: () => {
-        pushMatrixUndo(node, `清零 ${group.title}`);
+      { content: "Enable all", callback: () => { exitMatrixSolo(node); for (const item of group.loras || []) item.on = true; node.setDirtyCanvas?.(true, true); } },
+      { content: "Mute all", callback: () => { exitMatrixSolo(node); for (const item of group.loras || []) item.on = false; node.setDirtyCanvas?.(true, true); } },
+      { content: "Clear unlocked cells in this group", callback: () => {
+        pushMatrixUndo(node, `Clear ${group.title}`);
         for (const item of group.loras || []) for (let layer = 0; layer < FUNCTIONAL_LAYERS.length; layer += 1) if (!isCellLocked(node, group, item, layer)) item.functional_weights[layer] = 0;
         node.setDirtyCanvas?.(true, true);
       } },
     );
   }
-  if (index > 0) items.push({ content: "删除分组", callback: () => { exitMatrixSolo(node); node.matrixGroups = node.matrixGroups.filter(item => item !== group); rebuildLoader(node); } });
-  items.push(null, { content: "LoRA 内存缓存...", callback: (value, options, event) => void showLoraCacheMenu(event) });
+  if (index > 0) items.push({ content: "Delete group", callback: () => { exitMatrixSolo(node); node.matrixGroups = node.matrixGroups.filter(item => item !== group); rebuildLoader(node); } });
+  items.push(null, { content: "LoRA memory cache...", callback: (value, options, event) => void showLoraCacheMenu(event) });
   return items;
 }
 // LoRA state_dicts stay cached for the life of the ComfyUI process, so a long
@@ -535,30 +535,30 @@ async function showLoraCacheMenu(event) {
   }
   const items = stats
     ? [
-        { content: `已缓存 ${stats.files} 个 LoRA（${stats.tensors} 个张量）`, disabled: true },
+        { content: `Cached ${stats.files} LoRA(s) (${stats.tensors} tensors)`, disabled: true },
         ...(stats.names || []).slice(0, 12).map(name => ({ content: `  ${name}`, disabled: true })),
         null,
         {
-          content: stats.files ? "清空 LoRA 缓存" : "缓存已是空的",
+          content: stats.files ? "Clear LoRA cache" : "Cache is already empty",
           disabled: !stats.files,
           callback: async () => {
             try {
               const result = await (await api.fetchApi("/yeban/krea2_lora_cache_clear", { method: "POST" })).json();
-              console.log(`[${EXTENSION}] 已清空 ${result?.before?.files || 0} 个 LoRA 缓存`);
+              console.log(`[${EXTENSION}] cleared ${result?.before?.files || 0} cached LoRA(s)`);
             } catch (error) {
               console.error(`[${EXTENSION}] cache clear`, error);
             }
           },
         },
       ]
-    : [{ content: "无法读取缓存状态", disabled: true }];
-  new LiteGraph.ContextMenu(items, { event, title: "LoRA 内存缓存", className: "dark" });
+    : [{ content: "Cannot read cache state", disabled: true }];
+  new LiteGraph.ContextMenu(items, { event, title: "LoRA Memory Cache", className: "dark" });
 }
 function txtfusionMenuItems(node, item) {
   return TXTFUSION_MODES.map(mode => {
     const preview = txtfusionMultiplier({ ...item, txtfusion_mode: mode });
     return {
-      content: `${item.txtfusion_mode === mode ? "✓ " : ""}${TXTFUSION_LABELS[mode]}（倍数 ${preview.toFixed(2)}）`,
+      content: `${item.txtfusion_mode === mode ? "✓ " : ""}${TXTFUSION_LABELS[mode]} (x${preview.toFixed(2)})`,
       callback: () => { item.txtfusion_mode = mode; node.setDirtyCanvas?.(true, true); },
     };
   });
@@ -568,10 +568,10 @@ function promptCellValue(node, group, item, layer, event) {
   const layers = layersFor(functional);
   const weights = weightsFor(item, functional);
   if (node.functionalMatrixV2 && isCellLocked(node, group, item, layer)) {
-    alert("这个单元格属于已锁定的区域行或 LoRA 列，请先解锁。");
+    alert("This cell belongs to a locked zone row or LoRA column. Unlock it first.");
     return;
   }
-  app.canvas.prompt(`${layers[layer]} · ${labelFor(item.visual_index)} 参与权重`, weights[layer], value => {
+  app.canvas.prompt(`${layers[layer]} · ${labelFor(item.visual_index)} assignment weight`, weights[layer], value => {
     const n = Number(value);
     if (Number.isFinite(n)) {
       weights[layer] = Math.max(0, Math.min(10, n));
@@ -595,52 +595,52 @@ function loraMenuItems(node, group, item) {
     const functional = node.functionalMatrix === true;
     const layers = layersFor(functional);
     const deadSegments = layers.map((name, i) => (segmentDead(item.lora, i, functional) ? name : null)).filter(Boolean);
-    coverageLines.push({ content: `已训练 ${info.blocks?.length || 0}/28 个 block`, disabled: true });
+    coverageLines.push({ content: `Trained ${info.blocks?.length || 0}/28 blocks`, disabled: true });
     coverageLines.push({
-      content: deadSegments.length ? `无权重区域：${deadSegments.join("、")}` : `${layers.length} 个区域全部有效`,
+      content: deadSegments.length ? `Zones without weights: ${deadSegments.join(", ")}` : `All ${layers.length} zones are live`,
       disabled: true,
     });
-    if (info.txtfusion_keys) coverageLines.push({ content: `txtfusion 键 ${info.txtfusion_keys} 个（由文本融合模式控制）`, disabled: true });
+    if (info.txtfusion_keys) coverageLines.push({ content: `${info.txtfusion_keys} txtfusion key(s) (driven by TextFusion mode)`, disabled: true });
     coverageLines.push(null);
   } else if (info && !info.ok) {
-    coverageLines.push({ content: `覆盖信息不可用：${info.error || "未知"}`, disabled: true }, null);
+    coverageLines.push({ content: `Coverage unavailable: ${info.error || "unknown"}`, disabled: true }, null);
   }
   return [
     ...coverageLines,
     ...(node.functionalMatrixV2 ? [
-      { content: isSoloTarget(node, group, item) ? "退出 Solo" : "Solo（仅启用此 LoRA）", callback: () => toggleMatrixSolo(node, group, item) },
-      { content: item.on === false ? "取消 Mute" : "Mute", callback: () => toggleMatrixMute(node, item) },
+      { content: isSoloTarget(node, group, item) ? "Exit Solo" : "Solo (enable only this LoRA)", callback: () => toggleMatrixSolo(node, group, item) },
+      { content: item.on === false ? "Unmute" : "Mute", callback: () => toggleMatrixMute(node, item) },
       null,
-      { content: "复制此 LoRA 列", callback: () => copyMatrixColumn(node, group, item) },
-      { content: "粘贴到此 LoRA 列", callback: () => pasteMatrixColumn(node, group, item) },
-      { content: "清零此 LoRA 列", callback: () => clearMatrixColumn(node, group, item) },
-      { content: isColumnLocked(node, group, item) ? "解锁此 LoRA 列" : "锁定此 LoRA 列", callback: () => toggleColumnLock(node, group, item) },
+      { content: "Copy this LoRA column", callback: () => copyMatrixColumn(node, group, item) },
+      { content: "Paste into this LoRA column", callback: () => pasteMatrixColumn(node, group, item) },
+      { content: "Clear this LoRA column", callback: () => clearMatrixColumn(node, group, item) },
+      { content: isColumnLocked(node, group, item) ? "Unlock this LoRA column" : "Lock this LoRA column", callback: () => toggleColumnLock(node, group, item) },
     ] : [
-      { content: item.on === false ? "开启" : "关闭", callback: () => { item.on = !item.on; node.setDirtyCanvas?.(true, true); } },
+      { content: item.on === false ? "On" : "Off", callback: () => { item.on = !item.on; node.setDirtyCanvas?.(true, true); } },
     ]),
-    { content: "上移", disabled: index <= 0, callback: () => move(-1) },
-    { content: "下移", disabled: index < 0 || index >= rows.length - 1, callback: () => move(1) },
+    { content: "Move up", disabled: index <= 0, callback: () => move(-1) },
+    { content: "Move down", disabled: index < 0 || index >= rows.length - 1, callback: () => move(1) },
     null,
-    ...txtfusionMenuItems(node, item).map(entry => ({ ...entry, content: `文本融合：${entry.content}` })),
+    ...txtfusionMenuItems(node, item).map(entry => ({ ...entry, content: `TextFusion: ${entry.content}` })),
     null,
-    { content: "删除 LoRA", callback: () => { exitMatrixSolo(node); group.loras = rows.filter(row => row !== item); renumberLoras(group); rebuildLoader(node); } },
+    { content: "Delete LoRA", callback: () => { exitMatrixSolo(node); group.loras = rows.filter(row => row !== item); renumberLoras(group); rebuildLoader(node); } },
   ];
 }
 
 function areaInfoLine(layer) {
   const area = FUNCTIONAL_AREAS[layer];
-  return `${area.name}：物理分段 ${area.segments.map(index => index + 1).join("–")}，${area.blocks}`;
+  return `${area.name}: physical segments ${area.segments.map(index => index + 1).join("-")}, ${area.blocks}`;
 }
 function rowMenuItems(node, group, layer) {
   const locked = isRowLocked(node, group, layer);
   return [
     { content: areaInfoLine(layer), disabled: true },
-    { content: "六区名称为实测操作性倾向，不是官方固定语义", disabled: true },
+    { content: "Zone names are empirical tendencies, not official semantics", disabled: true },
     null,
-    { content: "复制此区域行", callback: () => copyMatrixRow(node, group, layer) },
-    { content: "粘贴到此区域行", callback: () => pasteMatrixRow(node, group, layer) },
-    { content: "清零此区域行", callback: () => clearMatrixRow(node, group, layer) },
-    { content: locked ? "解锁此区域行" : "锁定此区域行", callback: () => toggleRowLock(node, group, layer) },
+    { content: "Copy this zone row", callback: () => copyMatrixRow(node, group, layer) },
+    { content: "Paste into this zone row", callback: () => pasteMatrixRow(node, group, layer) },
+    { content: "Clear this zone row", callback: () => clearMatrixRow(node, group, layer) },
+    { content: locked ? "Unlock this zone row" : "Lock this zone row", callback: () => toggleRowLock(node, group, layer) },
   ];
 }
 function cellMenuItems(node, group, item, layer, event) {
@@ -652,21 +652,21 @@ function cellMenuItems(node, group, item, layer, event) {
   ];
   if (dead) {
     rows.push(
-      { content: "该 LoRA 在此区域没有检测到可用权重", disabled: true },
-      { content: `已训练 blocks：${Array.isArray(info?.blocks) ? info.blocks.join(", ") : "未知"}`, disabled: true },
+      { content: "No usable weights detected for this LoRA in this zone", disabled: true },
+      { content: `Trained blocks: ${Array.isArray(info?.blocks) ? info.blocks.join(", ") : "unknown"}`, disabled: true },
     );
   }
   rows.push(
     null,
-    { content: isCellLocked(node, group, item, layer) ? "修改数值（当前已锁定）" : "修改数值", disabled: isCellLocked(node, group, item, layer), callback: () => promptCellValue(node, group, item, layer, event) },
-    { content: "单 LoRA + 单区域隔离（该格设为 1）", callback: () => isolateMatrixCell(node, group, item, layer) },
+    { content: isCellLocked(node, group, item, layer) ? "Edit value (currently locked)" : "Edit value", disabled: isCellLocked(node, group, item, layer), callback: () => promptCellValue(node, group, item, layer, event) },
+    { content: "Isolate single LoRA + single zone (set this cell to 1)", callback: () => isolateMatrixCell(node, group, item, layer) },
     null,
     ...rowMenuItems(node, group, layer).slice(3),
     null,
-    { content: "复制此 LoRA 列", callback: () => copyMatrixColumn(node, group, item) },
-    { content: "粘贴到此 LoRA 列", callback: () => pasteMatrixColumn(node, group, item) },
-    { content: "清零此 LoRA 列", callback: () => clearMatrixColumn(node, group, item) },
-    { content: isColumnLocked(node, group, item) ? "解锁此 LoRA 列" : "锁定此 LoRA 列", callback: () => toggleColumnLock(node, group, item) },
+    { content: "Copy this LoRA column", callback: () => copyMatrixColumn(node, group, item) },
+    { content: "Paste into this LoRA column", callback: () => pasteMatrixColumn(node, group, item) },
+    { content: "Clear this LoRA column", callback: () => clearMatrixColumn(node, group, item) },
+    { content: isColumnLocked(node, group, item) ? "Unlock this LoRA column" : "Lock this LoRA column", callback: () => toggleColumnLock(node, group, item) },
   );
   return rows;
 }
@@ -704,17 +704,17 @@ class ExecutionStatusWidget {
   computeSize() { return [0, 48]; }
   draw(ctx, node, width, y) {
     const current = functionalConfigHash(node);
-    const executed = node.lastMatrixExecution?.config_hash || "尚未执行";
+    const executed = node.lastMatrixExecution?.config_hash || "not executed yet";
     const matched = current === executed;
     ctx.save(); ctx.textBaseline = "middle";
-    ctx.fillStyle = matched ? "#75d68a" : executed === "尚未执行" ? "#d0b75b" : "#ff9a62";
-    text(ctx, matched ? `执行状态：已同步 · ${current}` : `执行状态：当前 ${current} / 上次 ${executed}`, PAD + 12, y + 14);
-    ctx.fillStyle = "#999"; text(ctx, "六区为实测作用倾向；有效权重 = 分配值 × 顶部倍率", PAD + 12, y + 35);
+    ctx.fillStyle = matched ? "#75d68a" : executed === "not executed yet" ? "#d0b75b" : "#ff9a62";
+    text(ctx, matched ? `Execution: in sync · ${current}` : `Execution: current ${current} / last ${executed}`, PAD + 12, y + 14);
+    ctx.fillStyle = "#999"; text(ctx, "Zones are empirical tendencies; effective weight = assignment x top multiplier", PAD + 12, y + 35);
     ctx.restore();
   }
 }
 
-const TEST_AREA_SHORT_LABELS = ["构图", "主体", "画风", "色光", "材质", "细节"];
+const TEST_AREA_SHORT_LABELS = ["Comp", "Subj", "Style", "Color", "Mat", "Detail"];
 
 function normalizeTestTotalWeights(value) {
   const raw = Array.isArray(value) ? value : [];
@@ -788,9 +788,9 @@ class TestControllerHeaderWidget {
   draw(ctx, node, width, y) {
     ctx.save(); ctx.textBaseline = "middle";
     ctx.fillStyle = "#75d68a"; ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`;
-    text(ctx, `控制器测试权重 · 已读取 ${(node.testControllerRows || []).length} 条 LoRA`, PAD, y + 14);
+    text(ctx, `Controller test weights · read ${(node.testControllerRows || []).length} LoRA(s)`, PAD, y + 14);
     ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`; ctx.fillStyle = "#aaa";
-    text(ctx, "下列数值为最终总权重，不受加载器六区开关和顶部倍率影响", PAD, y + 35);
+    text(ctx, "Values below are Final Total Weights, unaffected by loader zone toggles or top multipliers", PAD, y + 35);
     ctx.restore();
   }
 }
@@ -818,11 +818,11 @@ class TestControllerLoraWidget {
     ctx.strokeStyle = this.row.uniformEnabled ? "#75d68a" : LiteGraph.WIDGET_OUTLINE_COLOR;
     rect(ctx, ...this.uniformToggleBox);
     ctx.fillStyle = this.row.uniformEnabled ? "#a8e8b7" : LiteGraph.WIDGET_TEXT_COLOR;
-    text(ctx, `每层统一 ${this.row.uniformEnabled ? "开" : "关"}`, this.uniformToggleBox[0] + 8, y + 12);
+    text(ctx, `Uniform ${this.row.uniformEnabled ? "on" : "off"}`, this.uniformToggleBox[0] + 8, y + 12);
     ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR;
     rect(ctx, ...this.uniformWeightBox);
     ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR;
-    text(ctx, "总权重", this.uniformWeightBox[0] + 8, y + 12);
+    text(ctx, "Total weight", this.uniformWeightBox[0] + 8, y + 12);
     text(ctx, Number(this.row.uniformTotalWeight).toFixed(2), width - PAD - 8, y + 12, "right");
     ctx.font = `${Math.max(10, LiteGraph.NODE_TEXT_SIZE - 2)}px Arial`;
     this.boxes = [];
@@ -849,7 +849,7 @@ class TestControllerLoraWidget {
     }
     if (inside(pos, this.uniformWeightBox)) {
       app.canvas.prompt(
-        "每层统一最终总权重",
+        "Uniform final total weight",
         this.row.uniformTotalWeight,
         value => {
           const number = Number(value);
@@ -866,7 +866,7 @@ class TestControllerLoraWidget {
     if (index < 0) return false;
     if (this.row.uniformEnabled) return true;
     app.canvas.prompt(
-      `${FUNCTIONAL_AREAS[index].name} · 最终总权重`,
+      `${FUNCTIONAL_AREAS[index].name} · Final Total Weight`,
       this.row.totalWeights[index],
       value => {
         const number = Number(value);
@@ -893,7 +893,7 @@ class EnergyAnalysisWidget {
     ctx.strokeStyle = node.energyAnalysisRunning ? "#d0b75b" : "#7fa7ff";
     rect(ctx, ...this.box.button, 4);
     ctx.fillStyle = node.energyAnalysisRunning ? "#e5d48e" : "#b8ceff";
-    text(ctx, node.energyAnalysisRunning ? "分析中" : "分析", this.box.button[0] + buttonW / 2, y + 17, "center");
+    text(ctx, node.energyAnalysisRunning ? "Analyzing" : "Analyze", this.box.button[0] + buttonW / 2, y + 17, "center");
     ctx.restore();
   }
   mouse(event, pos, node) {
@@ -911,20 +911,20 @@ class RouteWidget {
   serializeValue() { return { key: this.name, route: this.value.route }; }
   draw(ctx, node, width, y) {
     this.box.row = [PAD, y + 3, width - PAD * 2, 22];
-    const status = node[this.statusProperty] || (this.value.route ? `路由 ${this.value.route} · 等待` : "关闭");
+    const status = node[this.statusProperty] || (this.value.route ? `Route ${this.value.route} · waiting` : "Off");
     ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.row);
     ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, this.label, PAD + 12, y + 14); text(ctx, status, width - PAD - 10, y + 14, "right"); ctx.restore();
   }
   mouse(event, pos, node) {
     if (event.type !== "pointerdown" || !inside(pos, this.box.row)) return false;
     const current = this.value.route;
-    const items = [{ content: current ? "关闭" : "✓ 关闭", callback: () => this.apply(node, 0) }];
-    for (let index = 1; index <= 16; index += 1) items.push({ content: current === index ? `✓ 路由 ${index}` : `路由 ${index}`, callback: () => this.apply(node, index) });
+    const items = [{ content: current ? "Off" : "✓ Off", callback: () => this.apply(node, 0) }];
+    for (let index = 1; index <= 16; index += 1) items.push({ content: current === index ? `✓ Route ${index}` : `Route ${index}`, callback: () => this.apply(node, index) });
     new LiteGraph.ContextMenu(items, { event, title: this.label });
     return true;
   }
   apply(node, route) {
-    this.value.route = route; node[this.property] = route; node[this.statusProperty] = route ? `路由 ${route} · 等待` : "关闭";
+    this.value.route = route; node[this.property] = route; node[this.statusProperty] = route ? `Route ${route} · waiting` : "Off";
     const match = String(this.property || "").match(/^dynamicRoute(\d+)$/);
     if (match) {
       const index = Number(match[1]) - 1;
@@ -970,8 +970,8 @@ class MatrixWidget {
     const labelW = Math.max(minLabelW, width - PAD * 2 - totalW - columnCount * btnW - Math.max(0, columnCount - 1) * gap);
     this.box = { title: [PAD, y + 2, width - PAD * 2, 28], loras: [], labels: [], cells: [], add: [PAD, y + this.computeSize()[1] - 32, width - PAD * 2, 24] };
     const activity = groupActivity(group, this.functional);
-    const photography = /摄影/i.test(group.title) || /photography/i.test(group.id);
-    const groupStatus = `${photography ? "摄影" : "分组"}：${activity.enabled ? "已启用" : "已关闭"} ${activity.active}/${activity.total}`;
+    const photography = /摄影|photography/i.test(group.title) || /photography/i.test(group.id);
+    const groupStatus = `${photography ? "Photography" : "Group"}: ${activity.enabled ? "enabled" : "off"} ${activity.active}/${activity.total}`;
     ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE + 2}px Arial`; text(ctx, group.title, PAD + 8, y + 18);
     ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`; ctx.fillStyle = activity.enabled ? "#75d68a" : "#888"; text(ctx, groupStatus, width - PAD - 8, y + 18, "right");
     ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`;
@@ -994,15 +994,15 @@ class MatrixWidget {
       ctx.fillStyle = item.on ? `${color}30` : LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = item.on ? color : "#666"; rect(ctx, PAD, rowY + 2, width - PAD * 2, 28, 5);
       ctx.fillStyle = item.on ? color : "#777"; ctx.beginPath(); ctx.arc(PAD + 16, rowY + 16, 9, 0, Math.PI * 2); ctx.fill();
       const columnLocked = node.functionalMatrixV2 && isColumnLocked(node, group, item);
-      ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, `${labelFor(item.visual_index)}｜${fit(ctx, item.lora, quickX - PAD - 42)}${columnLocked ? " [锁]" : ""}`, PAD + 34, rowY + 16);
+      ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, `${labelFor(item.visual_index)}｜${fit(ctx, item.lora, quickX - PAD - 42)}${columnLocked ? " [L]" : ""}`, PAD + 34, rowY + 16);
       if (node.functionalMatrixV2) {
         const solo = isSoloTarget(node, group, item), muted = item.on === false;
         ctx.fillStyle = solo ? "#426d4b" : "#303030"; ctx.strokeStyle = solo ? "#75d68a" : "#666"; rect(ctx, ...this.box.loras[index].solo, 4);
-        ctx.fillStyle = solo ? "#9af0a9" : "#aaa"; text(ctx, "独", this.box.loras[index].solo[0] + 13, rowY + 16, "center");
+        ctx.fillStyle = solo ? "#9af0a9" : "#aaa"; text(ctx, "S", this.box.loras[index].solo[0] + 13, rowY + 16, "center");
         ctx.fillStyle = muted ? "#6b3d3d" : "#303030"; ctx.strokeStyle = muted ? "#ff8a8a" : "#666"; rect(ctx, ...this.box.loras[index].mute, 4);
-        ctx.fillStyle = muted ? "#ffaaaa" : "#aaa"; text(ctx, "静", this.box.loras[index].mute[0] + 13, rowY + 16, "center");
+        ctx.fillStyle = muted ? "#ffaaaa" : "#aaa"; text(ctx, "M", this.box.loras[index].mute[0] + 13, rowY + 16, "center");
       }
-      text(ctx, `倍数 ${item.strength.toFixed(2)}`, modeX - 8, rowY + 16, "right");
+      text(ctx, `x${item.strength.toFixed(2)}`, modeX - 8, rowY + 16, "right");
       if (!this.functional) {
         ctx.fillStyle = item.on ? "#263241" : "#303030"; ctx.strokeStyle = item.on ? color : "#666"; rect(ctx, ...this.box.loras[index].txtfusion, 4);
         // Show the multiplier the txtfusion patches really get.  It used to be
@@ -1023,10 +1023,10 @@ class MatrixWidget {
       ctx.fillStyle = rowLocked ? "#d4b24c" : allDead ? DEAD_TEXT : LiteGraph.WIDGET_TEXT_COLOR;
       ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE + (this.functional ? 2 : 1)}px Arial`;
       const boundary = this.functional ? ` · ${FUNCTIONAL_AREAS[layer].blocks}` : "";
-      const rowTitle = allDead ? `${this.layers[layer]}（无权重）` : `${this.layers[layer]}${boundary}`;
+      const rowTitle = allDead ? `${this.layers[layer]} (no weights)` : `${this.layers[layer]}${boundary}`;
       const contentHeight = btnH + (wrapRows - 1) * MATRIX_CELL_ROW_STEP;
       const rowCenterY = rowY + 5 + contentHeight / 2;
-      text(ctx, `${rowTitle}${rowLocked ? " [锁]" : ""}`, PAD + 18, rowCenterY);
+      text(ctx, `${rowTitle}${rowLocked ? " [L]" : ""}`, PAD + 18, rowCenterY);
       ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`;
       this.box.cells[layer] = [];
       let total = 0;
@@ -1071,11 +1071,11 @@ class MatrixWidget {
       }
       // Warn when one segment accumulates too much weight across LoRAs.
       ctx.fillStyle = total >= TOTAL_DANGER ? "#ff6b6b" : total >= TOTAL_WARN ? "#e8c547" : LiteGraph.WIDGET_TEXT_COLOR;
-      text(ctx, `总 ${total.toFixed(2)}`, width - PAD - 16, rowCenterY, "right");
+      text(ctx, `T ${total.toFixed(2)}`, width - PAD - 16, rowCenterY, "right");
       rowY += layerHeight;
     }
     ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.add);
-    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, this.functional ? "+ 添加 LoRA" : "+ Add LoRA", width / 2, this.box.add[1] + 12, "center");
+    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, "+ Add LoRA", width / 2, this.box.add[1] + 12, "center");
     ctx.restore();
   }
   hitMenu(pos) {
@@ -1100,9 +1100,9 @@ class MatrixWidget {
       if (inside(pos, boxes.solo)) { toggleMatrixSolo(node, this.group, item); return true; }
       if (inside(pos, boxes.mute)) { toggleMatrixMute(node, item); return true; }
       if (inside(pos, boxes.toggle)) { node.functionalMatrixV2 ? toggleMatrixMute(node, item) : (item.on = !item.on, node.setDirtyCanvas?.(true, true)); return true; }
-      if (inside(pos, boxes.txtfusion)) { new LiteGraph.ContextMenu(txtfusionMenuItems(node, item), { event, title: "文本融合模式", className: "dark" }); return true; }
+      if (inside(pos, boxes.txtfusion)) { new LiteGraph.ContextMenu(txtfusionMenuItems(node, item), { event, title: "TextFusion mode", className: "dark" }); return true; }
       if (inside(pos, boxes.name)) { chooseLora(event, value => { item.lora = value; requestCoverage(value); node.setDirtyCanvas?.(true, true); }); return true; }
-      if (inside(pos, boxes.strength)) { app.canvas.prompt("LoRA 总倍数", item.strength, value => { const n = Number(value); if (Number.isFinite(n)) { item.strength = Math.max(0, n); node.setDirtyCanvas?.(true, true); } }, event); return true; }
+      if (inside(pos, boxes.strength)) { app.canvas.prompt("LoRA top multiplier", item.strength, value => { const n = Number(value); if (Number.isFinite(n)) { item.strength = Math.max(0, n); node.setDirtyCanvas?.(true, true); } }, event); return true; }
     }
     for (const [layer, box] of (this.box.labels || []).entries()) if (inside(pos, box) && node.functionalMatrixV2) {
       new LiteGraph.ContextMenu(rowMenuItems(node, this.group, layer), { event, title: FUNCTIONAL_LAYERS[layer], className: "dark" });
@@ -1119,13 +1119,13 @@ class MatrixWidget {
         // Explain instead of silently accepting a value that cannot do anything.
         if (segmentDead(item.lora, layer, this.functional)) {
           const info = coverageOf(item.lora);
-          const blocks = Array.isArray(info?.blocks) ? info.blocks.join(", ") : "未知";
+          const blocks = Array.isArray(info?.blocks) ? info.blocks.join(", ") : "unknown";
           new LiteGraph.ContextMenu([
-            { content: `该 LoRA 在「${this.layers[layer]}」没有任何权重`, disabled: true },
-            { content: `它只训练了 blocks: ${blocks}`, disabled: true },
+            { content: `This LoRA has no weights in "${this.layers[layer]}"`, disabled: true },
+            { content: `It only trained blocks: ${blocks}`, disabled: true },
             null,
-            { content: "仍然要设置数值", callback: () => promptCellValue(node, this.group, item, layer, event) },
-          ], { event, title: `${labelFor(item.visual_index)} · 无效分段`, className: "dark" });
+            { content: "Set a value anyway", callback: () => promptCellValue(node, this.group, item, layer, event) },
+          ], { event, title: `${labelFor(item.visual_index)} · invalid segment`, className: "dark" });
           return true;
         }
         promptCellValue(node, this.group, item, layer, event);
@@ -1156,23 +1156,23 @@ function matrixToolsMenuItems(node, event) {
   const state = editorState(node), store = presetStore(node);
   const lockCount = Object.keys(state.locked_rows).length + Object.keys(state.locked_columns).length;
   const items = [
-    { content: state.undo ? `撤销：${state.undo.label}` : "没有可撤销的矩阵操作", disabled: !state.undo, callback: () => restoreMatrixUndo(node) },
-    { content: state.solo ? "退出当前 Solo" : "当前没有 Solo", disabled: !state.solo, callback: () => exitMatrixSolo(node) },
-    { content: lockCount ? `解除全部锁定（${lockCount}）` : "当前没有锁定", disabled: !lockCount, callback: () => unlockAllMatrix(node) },
+    { content: state.undo ? `Undo: ${state.undo.label}` : "No matrix operation to undo", disabled: !state.undo, callback: () => restoreMatrixUndo(node) },
+    { content: state.solo ? "Exit current Solo" : "No active Solo", disabled: !state.solo, callback: () => exitMatrixSolo(node) },
+    { content: lockCount ? `Unlock all (${lockCount})` : "Nothing locked", disabled: !lockCount, callback: () => unlockAllMatrix(node) },
     null,
-    { content: "清零全部未锁定单元", callback: () => clearUnlockedMatrix(node) },
-    { content: "保存当前矩阵为预设...", callback: () => saveMatrixPreset(node, event) },
+    { content: "Clear all unlocked cells", callback: () => clearUnlockedMatrix(node) },
+    { content: "Save current matrix as preset...", callback: () => saveMatrixPreset(node, event) },
   ];
   if (store.items.length) {
-    items.push(null, { content: `工作流内预设（${store.items.length}）`, disabled: true });
+    items.push(null, { content: `Presets stored in workflow (${store.items.length})`, disabled: true });
     for (const preset of store.items) items.push(
-      { content: `加载预设：${preset.name}`, callback: () => loadMatrixPreset(node, preset) },
-      { content: `删除预设：${preset.name}`, callback: () => deleteMatrixPreset(node, preset) },
+      { content: `Load preset: ${preset.name}`, callback: () => loadMatrixPreset(node, preset) },
+      { content: `Delete preset: ${preset.name}`, callback: () => deleteMatrixPreset(node, preset) },
     );
   }
-  items.push(null, { content: "六区物理边界", disabled: true });
+  items.push(null, { content: "Physical boundaries of the six zones", disabled: true });
   for (let layer = 0; layer < FUNCTIONAL_LAYERS.length; layer += 1) items.push({ content: areaInfoLine(layer), disabled: true });
-  items.push({ content: "语义名称来自实测归纳，物理边界才是实际路由范围", disabled: true });
+  items.push({ content: "Zone names come from empirical testing; the physical boundaries are the actual routing ranges", disabled: true });
   return items;
 }
 class MatrixToolsWidget {
@@ -1181,21 +1181,21 @@ class MatrixToolsWidget {
   draw(ctx, node, width, y) {
     const state = editorState(node), store = presetStore(node);
     const lockCount = Object.keys(state.locked_rows).length + Object.keys(state.locked_columns).length;
-    const photographyGroups = (node.matrixGroups || []).filter(group => /摄影/i.test(group.title) || /photography/i.test(group.id));
+    const photographyGroups = (node.matrixGroups || []).filter(group => /摄影|photography/i.test(group.title) || /photography/i.test(group.id));
     const photography = photographyGroups.reduce((summary, group) => {
       const activity = groupActivity(group, true);
       summary.active += activity.active; summary.total += activity.total; return summary;
     }, { active: 0, total: 0 });
-    const photoText = photographyGroups.length ? `摄影 ${photography.active ? "开启" : "关闭"} ${photography.active}/${photography.total}` : "摄影组未建立";
-    const detail = `${state.solo ? "Solo 中" : "自由矩阵"} · 锁 ${lockCount} · 预设 ${store.items.length} · ${photoText}`;
+    const photoText = photographyGroups.length ? `photography ${photography.active ? "on" : "off"} ${photography.active}/${photography.total}` : "no photography group";
+    const detail = `${state.solo ? "Solo" : "free matrix"} · locks ${lockCount} · presets ${store.items.length} · ${photoText}`;
     this.box.row = [PAD, y + 3, width - PAD * 2, 27];
     ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.row);
-    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`; text(ctx, "矩阵工具 ▼", PAD + 12, y + 17);
+    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`; text(ctx, "Matrix Tools ▼", PAD + 12, y + 17);
     ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`; ctx.fillStyle = photography.active ? "#75d68a" : "#999"; text(ctx, detail, width - PAD - 12, y + 17, "right"); ctx.restore();
   }
   mouse(event, pos, node) {
     if (event.type !== "pointerdown" || !inside(pos, this.box.row)) return false;
-    new LiteGraph.ContextMenu(matrixToolsMenuItems(node, event), { event, title: "矩阵工具", className: "dark" });
+    new LiteGraph.ContextMenu(matrixToolsMenuItems(node, event), { event, title: "Matrix Tools", className: "dark" });
     return true;
   }
 }
@@ -1234,8 +1234,8 @@ function showMatrixMenu(event, node, target) {
 class AddGroupWidget {
   constructor() { this.name = "matrix_add_group"; this.type = "custom"; this.value = ""; this.options = { serialize: false }; this.box = {}; }
   computeSize() { return [0, 30]; }
-  draw(ctx, node, width, y) { this.box.row = [PAD, y + 3, width - PAD * 2, 24]; ctx.save(); ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.row); ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; ctx.textBaseline = "middle"; text(ctx, "+ 自定义分组", width / 2, y + 15, "center"); ctx.restore(); }
-  mouse(event, pos, node) { if (event.type !== "pointerdown" || !inside(pos, this.box.row)) return false; const index = node.matrixGroups.length + 1; node.matrixGroups.push({ id: `custom_${Date.now()}`, title: `自定义分组 ${index}`, loras: [] }); rebuildLoader(node); return true; }
+  draw(ctx, node, width, y) { this.box.row = [PAD, y + 3, width - PAD * 2, 24]; ctx.save(); ctx.fillStyle = LiteGraph.WIDGET_BGCOLOR; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, ...this.box.row); ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; ctx.textBaseline = "middle"; text(ctx, "+ Custom Group", width / 2, y + 15, "center"); ctx.restore(); }
+  mouse(event, pos, node) { if (event.type !== "pointerdown" || !inside(pos, this.box.row)) return false; const index = node.matrixGroups.length + 1; node.matrixGroups.push({ id: `custom_${Date.now()}`, title: `Custom Group ${index}`, loras: [] }); rebuildLoader(node); return true; }
 }
 class PostGroupWidget {
   constructor(group, value = {}) {
@@ -1250,12 +1250,12 @@ class PostGroupWidget {
     this.box.toggle = [PAD, y + 5, 28, 22]; this.box.scale = [PAD + 36, y + 3, width - PAD * 2 - 36, 26];
     ctx.save(); ctx.textBaseline = "middle"; ctx.fillStyle = this.value.enabled ? LiteGraph.WIDGET_BGCOLOR : "#262626"; ctx.strokeStyle = LiteGraph.WIDGET_OUTLINE_COLOR; rect(ctx, PAD, y + 3, width - PAD * 2, 26);
     ctx.fillStyle = this.value.enabled ? "#68d985" : "#777"; ctx.beginPath(); ctx.arc(PAD + 15, y + 16, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, this.group.title, PAD + 36, y + 16); text(ctx, `组缩放倍率 ${this.value.scale.toFixed(3)}`, width - PAD - 10, y + 16, "right"); ctx.restore();
+    ctx.fillStyle = LiteGraph.WIDGET_TEXT_COLOR; text(ctx, this.group.title, PAD + 36, y + 16); text(ctx, `group scale ${this.value.scale.toFixed(3)}`, width - PAD - 10, y + 16, "right"); ctx.restore();
   }
   mouse(event, pos, node) {
     if (event.type !== "pointerdown") return false;
     if (inside(pos, this.box.toggle)) { this.value.enabled = !this.value.enabled; syncPostValues(node); node.setDirtyCanvas?.(true, true); return true; }
-    if (inside(pos, this.box.scale)) { app.canvas.prompt(`${this.group.title} 总权重倍率`, this.value.scale, value => { const n = Number(value); if (Number.isFinite(n)) { this.value.scale = Math.max(0, n); syncPostValues(node); node.setDirtyCanvas?.(true, true); } }, event); return true; }
+    if (inside(pos, this.box.scale)) { app.canvas.prompt(`${this.group.title} total weight multiplier`, this.value.scale, value => { const n = Number(value); if (Number.isFinite(n)) { this.value.scale = Math.max(0, n); syncPostValues(node); node.setDirtyCanvas?.(true, true); } }, event); return true; }
     return false;
   }
 }
@@ -1313,7 +1313,7 @@ class FunctionalPostGroupWidget {
     ctx.font = `bold ${LiteGraph.NODE_TEXT_SIZE}px Arial`;
     text(ctx, this.group.title, PAD + 36, y + 16);
     ctx.font = `${LiteGraph.NODE_TEXT_SIZE}px Arial`;
-    text(ctx, `分组总倍率 ${this.value.scale.toFixed(3)}`, width - PAD - 10, y + 16, "right");
+    text(ctx, `group multiplier ${this.value.scale.toFixed(3)}`, width - PAD - 10, y + 16, "right");
     let rowY = y + 36;
     for (let index = 0; index < FUNCTIONAL_LAYERS.length; index += 1) {
       const scale = this.value.functional_scales[index];
@@ -1325,7 +1325,7 @@ class FunctionalPostGroupWidget {
       rect(ctx, ...box, 4);
       ctx.fillStyle = this.value.enabled ? LiteGraph.WIDGET_TEXT_COLOR : "#777";
       text(ctx, FUNCTIONAL_LAYERS[index], PAD + 14, rowY + 16);
-      text(ctx, `倍率 ${scale.toFixed(2)} · 有效总 ${total.toFixed(2)}`, width - PAD - 12, rowY + 16, "right");
+      text(ctx, `x${scale.toFixed(2)} · eff ${total.toFixed(2)}`, width - PAD - 12, rowY + 16, "right");
       rowY += 34;
     }
     ctx.restore();
@@ -1337,7 +1337,7 @@ class FunctionalPostGroupWidget {
       syncPostValues(node); node.setDirtyCanvas?.(true, true); return true;
     }
     if (inside(pos, this.box.scale)) {
-      app.canvas.prompt(`${this.group.title} 总权重倍率`, this.value.scale, value => {
+      app.canvas.prompt(`${this.group.title} total weight multiplier`, this.value.scale, value => {
         const number = Number(value);
         if (Number.isFinite(number)) { this.value.scale = Math.max(0, number); syncPostValues(node); node.setDirtyCanvas?.(true, true); }
       }, event);
@@ -1345,7 +1345,7 @@ class FunctionalPostGroupWidget {
     }
     for (const [index, box] of this.box.rows.entries()) {
       if (!inside(pos, box)) continue;
-      app.canvas.prompt(`${this.group.title} · ${FUNCTIONAL_LAYERS[index]} 后置倍率`, this.value.functional_scales[index], value => {
+      app.canvas.prompt(`${this.group.title} · ${FUNCTIONAL_LAYERS[index]} post multiplier`, this.value.functional_scales[index], value => {
         const number = Number(value);
         if (Number.isFinite(number)) {
           this.value.functional_scales[index] = Math.max(0, Math.min(10, number));
@@ -1362,7 +1362,7 @@ function rebuildLoader(node) {
   if (node.functionalMatrixV2 === true) sanitizeEditorState(node);
   node.widgets = [];
   node.addCustomWidget(new GroupsWidget(node.matrixGroups, node.functionalMatrix === true, node.functionalMatrixV2 ? MATRIX_MODE_WEIGHTED_MIX : null));
-  const route = new RouteWidget(node.dynamicRoute, "发射自动路由");
+  const route = new RouteWidget(node.dynamicRoute, "Emit Auto Route");
   node.dynamicRoute = route.value.route; node.addCustomWidget(route);
   if (node.functionalMatrixV2 === true) {
     node.addCustomWidget(new ExecutionStatusWidget());
@@ -1390,7 +1390,7 @@ function setupLoader(node, values = [], functional = false, functionalV2 = false
 function upstreamGroups(node) {
   const merged = [];
   const used = new Set();
-  const stackInputs = (node.inputs || []).filter(input => input.type === "LORA_STACK" || String(input.name || "").startsWith("LoRA权重记录"));
+  const stackInputs = (node.inputs || []).filter(input => input.type === "LORA_STACK" || String(input.name || "").startsWith("lora_weight_record"));
   for (const [sourceIndex, input] of stackInputs.entries()) {
     const source = tracedMatrixSource(node, input);
     const groups = normalizeGroups(
@@ -1409,7 +1409,7 @@ function upstreamGroups(node) {
   return merged;
 }
 function stackInputs(node) {
-  return (node.inputs || []).filter(input => input.type === "LORA_STACK" || String(input.name || "").startsWith("LoRA权重记录"));
+  return (node.inputs || []).filter(input => input.type === "LORA_STACK" || String(input.name || "").startsWith("lora_weight_record"));
 }
 function graphLink(graph, id) {
   if (id == null || !graph) return null;
@@ -1464,7 +1464,7 @@ function resolveMatrixSourceFromInput(graph, input, visited = new Set()) {
       if (resolved) return resolved;
     }
   }
-  const stackInput = (source.inputs || []).find(item => item.type === "LORA_STACK" || String(item.name || "").startsWith("LoRA权重记录"));
+  const stackInput = (source.inputs || []).find(item => item.type === "LORA_STACK" || String(item.name || "").startsWith("lora_weight_record"));
   if (stackInput?.link != null) return resolveMatrixSourceFromInput(source.graph, stackInput, visited);
   if ((source.type === "Reroute" || (source.inputs || []).length === 1) && source.inputs?.[0]?.link != null) return resolveMatrixSourceFromInput(source.graph, source.inputs[0], visited);
   return null;
@@ -1480,11 +1480,11 @@ function inferReceiveRoutesFromLinks(node) {
     const route = Number(source?.dynamicRoute || 0) || 0;
     if (source && route > 0) {
       routes[index] = route;
-      node[`_routeStatus${index + 1}`] = `路由 ${route} · 手动连接`;
+      node[`_routeStatus${index + 1}`] = `Route ${route} · manual link`;
     } else if (source) {
-      node[`_routeStatus${index + 1}`] = "已有手动连接";
+      node[`_routeStatus${index + 1}`] = "manual link exists";
     } else if (!routes[index]) {
-      node[`_routeStatus${index + 1}`] = "关闭";
+      node[`_routeStatus${index + 1}`] = "Off";
     }
   }
   return routes;
@@ -1528,7 +1528,7 @@ function postConnectionAffectsGroups(node, args) {
   if (type === LiteGraph.OUTPUT || type === "output") return false;
   const slot = ioSlot || ((type === LiteGraph.INPUT || type === "input") ? node.inputs?.[index] : null);
   if (!slot) return false;
-  return slot.type === "LORA_STACK" || String(slot.name || "").startsWith("LoRA权重记录");
+  return slot.type === "LORA_STACK" || String(slot.name || "").startsWith("lora_weight_record");
 }
 function rebuildPost(node) {
   const saved = syncPostValues(node);
@@ -1542,13 +1542,13 @@ function rebuildPost(node) {
     const name = index === 0 ? "dynamic_route" : `dynamic_route_${index + 1}`;
     const property = `dynamicRoute${index + 1}`;
     const statusProperty = `_routeStatus${index + 1}`;
-    const receive = new RouteWidget(node.dynamicRoutes[index], `接收自动路由${index + 1}`, property, statusProperty, name);
+    const receive = new RouteWidget(node.dynamicRoutes[index], `Receive Auto Route ${index + 1}`, property, statusProperty, name);
     node[property] = receive.value.route;
     node.dynamicRoutes[index] = receive.value.route;
     node.addCustomWidget(receive);
   }
   node.dynamicRoute = node.dynamicRoutes[0] || 0;
-  const emit = new RouteWidget(node.dynamicEmitRoute, "发射自动路由", "dynamicEmitRoute", "_emitRouteStatus", "dynamic_emit_route");
+  const emit = new RouteWidget(node.dynamicEmitRoute, "Emit Auto Route", "dynamicEmitRoute", "_emitRouteStatus", "dynamic_emit_route");
   node.dynamicEmitRoute = emit.value.route; node.addCustomWidget(emit);
   for (const group of groups) {
     const Widget = node.functionalPostV3 ? FunctionalPostGroupWidget : PostGroupWidget;
@@ -1712,7 +1712,7 @@ function installLoader(type, data) {
   type.prototype.getExtraMenuOptions = function (canvas, options) {
     extraMenu?.apply(this, arguments);
     options?.push({
-      content: "LoRA 内存缓存...",
+      content: "LoRA memory cache...",
       callback: (value, opts, event) => void showLoraCacheMenu(event || lastCanvasPointerEvent),
     });
   };

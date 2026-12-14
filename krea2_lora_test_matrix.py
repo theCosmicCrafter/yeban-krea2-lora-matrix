@@ -59,7 +59,7 @@ class YebanKrea2LoraTestMatrix:
     RETURN_NAMES = ("models", "prompts", "cell_labels", "strength_count")
     OUTPUT_IS_LIST = (True, True, True, False)
     FUNCTION = "expand"
-    CATEGORY = "夜半/Krea2/LoRA测试"
+    CATEGORY = "Yeban/Krea2/LoRA Testing"
 
     def expand(self, model, lora_folder, prompt, strengths):
         try:
@@ -100,10 +100,10 @@ class YebanLoraTestXYZGrid:
                 "cells_per_grid": ("INT", {"forceInput": True, "min": 1, "max": 16}),
                 "label_height": ("INT", {"default": 44, "min": 1, "max": 120}),
                 "layout_mode": ([
-                    "自动：单权重网格，多权重分列",
-                    "按权重分列",
-                    "自动网格",
-                    "固定列数",
+                    "Auto: grid / weight columns",
+                    "Weight columns",
+                    "Auto grid",
+                    "Fixed columns",
                 ],),
                 "fixed_columns": ("INT", {"default": 4, "min": 1, "max": 16}),
             }
@@ -113,7 +113,7 @@ class YebanLoraTestXYZGrid:
     RETURN_NAMES = ("xyz_grid",)
     INPUT_IS_LIST = True
     FUNCTION = "compose"
-    CATEGORY = "夜半/Krea2/LoRA测试"
+    CATEGORY = "Yeban/Krea2/LoRA Testing"
 
     def compose(
         self,
@@ -122,7 +122,7 @@ class YebanLoraTestXYZGrid:
         columns,
         cells_per_grid,
         label_height,
-        layout_mode="自动：单权重网格，多权重分列",
+        layout_mode="Auto: grid / weight columns",
         fixed_columns=4,
     ):
         columns = int(columns[0] if isinstance(columns, list) else columns)
@@ -140,10 +140,10 @@ class YebanLoraTestXYZGrid:
         width = max(int(t.shape[1]) for t in tensors)
         height = max(int(t.shape[0]) for t in tensors)
         font = _load_label_font(label_height)
-        if layout_mode == "固定列数":
+        if layout_mode == "Fixed columns":
             columns = fixed_columns
-        elif layout_mode == "自动网格" or (
-            layout_mode == "自动：单权重网格，多权重分列" and cells_per_grid <= 1
+        elif layout_mode == "Auto grid" or (
+            layout_mode == "Auto: grid / weight columns" and cells_per_grid <= 1
         ):
             columns = max(1, min(16, int(np.ceil(np.sqrt(len(tensors))))))
         else:
@@ -169,6 +169,6 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "YebanKrea2LoraTestMatrix": "夜半-Krea2 LoRA 测试矩阵",
-    "YebanLoraTestXYZGrid": "夜半-LoRA XYZ 对比图",
+    "YebanKrea2LoraTestMatrix": "Yeban - Krea2 LoRA Test Matrix",
+    "YebanLoraTestXYZGrid": "Yeban - LoRA XYZ Comparison Grid",
 }

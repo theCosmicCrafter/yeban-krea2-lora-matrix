@@ -28,12 +28,12 @@ class FlexibleOptionalInputType(dict):
 
 
 ANY_TYPE = AnyType("*")
-NORMALIZE_MODES = ("总权重归一化", "RMS能量归一化")
-POST_NORMALIZE_MODES = ("不归一化", "总权重归一化", "RMS能量归一化")
+NORMALIZE_MODES = ("Total weight normalization", "RMS energy normalization")
+POST_NORMALIZE_MODES = ("No normalization", "Total weight normalization", "RMS energy normalization")
 GROUPS = (
-    ("person", "人物 LoRA", "person_lora_"),
-    ("style", "风格 LoRA", "style_lora_"),
-    ("quality", "质量 LoRA", "quality_lora_"),
+    ("person", "Character LoRA", "person_lora_"),
+    ("style", "Style LoRA", "style_lora_"),
+    ("quality", "Quality LoRA", "quality_lora_"),
     ("nsfw", "NSFW LoRA", "nsfw_lora_"),
 )
 
@@ -52,10 +52,10 @@ class LoraNormalizationMixin:
 
     @staticmethod
     def _get_scale(active_values, target_value, mode):
-        if not active_values or mode == "不归一化":
+        if not active_values or mode == "No normalization":
             return 1.0
         target_value = float(target_value)
-        if mode == "RMS能量归一化":
+        if mode == "RMS energy normalization":
             rms = math.sqrt(sum(value * value for value in active_values) / len(active_values))
             return 1.0 if rms == 0.0 else target_value / rms
 
@@ -155,10 +155,10 @@ class LoraNormalizationMixin:
 
 class LoraPowerNormalizedLoader(LoraNormalizationMixin):
     DESCRIPTION = (
-        "四分组 LoRA 加载器：人物 LoRA 不参与归一化；"
-        "风格、质量和 NSFW LoRA 分组独立归一化；"
-        "可选整体归一化仅作用于风格+质量+NSFW。"
-        "本节点只修改 MODEL，不修改 CLIP。"
+        "Four-group LoRA loader: the Character group is never normalized; "
+        "Style, Quality, and NSFW groups normalize independently; "
+        "optional overall normalization applies only to Style+Quality+NSFW. "
+        "This node only patches MODEL, not CLIP."
     )
 
     @classmethod
@@ -172,33 +172,33 @@ class LoraPowerNormalizedLoader(LoraNormalizationMixin):
         }
 
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "load_loras"
-    CATEGORY = "LoRA/工具"
+    CATEGORY = "LoRA/Tools"
 
     @staticmethod
     def _loader_group_setting(kwargs, key, title, default_target=1.0):
         value = kwargs.get(f"{key}_settings")
         if not isinstance(value, dict):
             value = {}
-        target = float(value.get("target", kwargs.get(f"{title}归一化值", default_target)) or 0.0)
-        mode = value.get("mode", kwargs.get(f"{title}归一化方式", "总权重归一化"))
+        target = float(value.get("target", kwargs.get(f"{title} Normalize Target", default_target)) or 0.0)
+        mode = value.get("mode", kwargs.get(f"{title} Normalize Mode", "Total weight normalization"))
         if mode not in NORMALIZE_MODES:
-            mode = "总权重归一化"
+            mode = "Total weight normalization"
         return target, mode
 
     def load_loras(self, model, **kwargs):
         grouped = self._collect_grouped_loras(kwargs)
-        style_target, style_mode = self._loader_group_setting(kwargs, "style", "风格")
-        quality_target, quality_mode = self._loader_group_setting(kwargs, "quality", "质量")
+        style_target, style_mode = self._loader_group_setting(kwargs, "style", "Style")
+        quality_target, quality_mode = self._loader_group_setting(kwargs, "quality", "Quality")
         nsfw_target, nsfw_mode = self._loader_group_setting(kwargs, "nsfw", "NSFW")
         overall_settings = kwargs.get("overall_settings")
         if not isinstance(overall_settings, dict):
             overall_settings = {}
-        overall_enabled = bool(overall_settings.get("enabled", kwargs.get("整体归一化", False)))
-        overall_target = float(overall_settings.get("target", kwargs.get("整体归一化值", 1.5)) or 0.0)
+        overall_enabled = bool(overall_settings.get("enabled", kwargs.get("Overall Normalize", False)))
+        overall_target = float(overall_settings.get("target", kwargs.get("Overall Normalize Target", 1.5)) or 0.0)
         group_settings = {
-            "person": {"target": None, "mode": "不归一化", "scale": 1.0},
+            "person": {"target": None, "mode": "No normalization", "scale": 1.0},
             "style": {
                 "target": style_target,
                 "mode": style_mode,
@@ -274,31 +274,31 @@ class LoraPowerNormalizedLoader(LoraNormalizationMixin):
     @classmethod
     def _build_report(cls, grouped, applied, settings, overall_enabled, overall_target, overall_scale):
         lines = [
-            "作用：",
-            "人物 LoRA 不参与归一化，按原始权重直接应用。",
-            "风格、质量和 NSFW LoRA 分组独立归一化，互不稀释。",
-            "整体归一化可选，仅作用于风格组+质量组+NSFW组，不影响人物组。",
-            "本节点输出 LoRA权重记录，可接到后置调节器继续分功能区缩放。",
+            "Effect:",
+            "Character LoRAs are not normalized and apply at their raw strength.",
+            "Style, Quality, and NSFW groups normalize independently without diluting each other.",
+            "Overall normalization is optional and applies only to Style+Quality+NSFW, not Character.",
+            "This node outputs a LoRA Weight Record that can feed a post-adjuster for per-area scaling.",
             "",
-            "规则：",
-            "总权重归一化：sum(abs(实际权重)) = 归一化值。",
-            "RMS能量归一化：sqrt(mean(实际权重^2)) = 归一化值。",
+            "Rules:",
+            "Total weight normalization: sum(abs(actual weights)) = normalize target.",
+            "RMS energy normalization: sqrt(mean(actual weights^2)) = normalize target.",
             "",
-            "整体归一化：",
-            f"启用：{overall_enabled}",
-            f"目标：{overall_target:.4f}",
-            f"整体缩放倍率：{overall_scale:.6f}",
+            "Overall normalization:",
+            f"Enabled: {overall_enabled}",
+            f"Target: {overall_target:.4f}",
+            f"Overall scale multiplier: {overall_scale:.6f}",
         ]
 
         for group_key, title, _ in GROUPS:
-            lines.extend(["", f"{title}："])
+            lines.extend(["", f"{title}:"])
             setting = settings[group_key]
             if group_key == "person":
-                lines.append("归一化方式：不归一化")
+                lines.append("Normalize mode: No normalization")
             else:
-                lines.append(f"归一化方式：{setting['mode']}")
-                lines.append(f"归一化值：{setting['target']:.4f}")
-                lines.append(f"分组缩放倍率：{setting['scale']:.6f}")
+                lines.append(f"Normalize mode: {setting['mode']}")
+                lines.append(f"Normalize target: {setting['target']:.4f}")
+                lines.append(f"Group scale multiplier: {setting['scale']:.6f}")
             cls._append_group_stats(lines, grouped[group_key], applied[group_key], "strength", "normalized_strength")
         return "\n".join(lines)
 
@@ -308,29 +308,31 @@ class LoraPowerNormalizedLoader(LoraNormalizationMixin):
         active_count = sum(1 for item in items if item.get("on", True) and item.get("lora"))
         lines.extend(
             [
-                f"已选择 LoRA：{len(items)}",
-                f"实际应用 LoRA：{len(applied)}",
-                f"绝对权重总和：{before_sum:.4f} -> {after_sum:.4f}",
-                f"RMS能量：{before_rms:.4f} -> {after_rms:.4f}",
-                "明细：",
+                f"Selected LoRAs: {len(items)}",
+                f"Applied LoRAs: {len(applied)}",
+                f"Absolute weight sum: {before_sum:.4f} -> {after_sum:.4f}",
+                f"RMS energy: {before_rms:.4f} -> {after_rms:.4f}",
+                "Details:",
             ]
         )
         applied_by_key = {item["key"]: item for item in applied}
         for index, item in enumerate(items, start=1):
-            state = "启用" if item.get("on", True) else "关闭"
+            state = "on" if item.get("on", True) else "off"
             normalized = applied_by_key.get(item["key"], {}).get(after_field, item.get(after_field, 0.0))
             if not item.get("on", True):
                 normalized = 0.0
             lines.append(f"{index:02d}. {state}  {item['strength']:+.4f} -> {float(normalized):+.4f}  {item['lora']}")
         if active_count == 0:
-            lines.append("无启用 LoRA。")
+            lines.append("No enabled LoRA.")
 
 
 class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
     DESCRIPTION = (
-        "接收 LoRA分组归一化加载器 输出的 LoRA权重记录，"
-        "按人物、风格、质量、NSFW 功能区继续归一化和缩放。"
-        "会从记录里的原始 base_model 重建 LoRA 权重，避免在已打补丁的 model 上重复叠加。"
+        "Takes the LoRA Weight Record from the group normalized loader and "
+        "keeps normalizing and scaling the Character, Style, Quality, and "
+        "NSFW functional areas. "
+        "Rebuilds LoRA weights from the original base_model in the record "
+        "instead of stacking on an already patched model."
     )
 
     @classmethod
@@ -338,31 +340,31 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
         return {
             "required": {
                 "model": ("MODEL",),
-                "LoRA权重记录": ("LORA_STACK",),
+                "lora_weight_record": ("LORA_STACK",),
             },
             "optional": FlexibleOptionalInputType(ANY_TYPE),
             "hidden": {},
         }
 
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "adjust_loras"
-    CATEGORY = "LoRA/工具"
+    CATEGORY = "LoRA/Tools"
 
     @staticmethod
     def _area_setting(kwargs, key, title, default_enabled=True):
         value = kwargs.get(f"{key}_settings")
         if not isinstance(value, dict):
-            value = kwargs.get(f"{title}设置")
+            value = kwargs.get(f"{title} Settings")
         if not isinstance(value, dict):
             value = {}
 
-        enabled = value.get("enabled", kwargs.get(f"{title}启用", default_enabled))
-        multiplier = value.get("scale", value.get("multiplier", kwargs.get(f"{title}缩放倍率", 1.0)))
-        mode = value.get("mode", kwargs.get(f"{title}归一化方式", "不归一化"))
-        target = value.get("target", kwargs.get(f"{title}归一化值", 1.0))
+        enabled = value.get("enabled", kwargs.get(f"{title} Enabled", default_enabled))
+        multiplier = value.get("scale", value.get("multiplier", kwargs.get(f"{title} Scale Multiplier", 1.0)))
+        mode = value.get("mode", kwargs.get(f"{title} Normalize Mode", "No normalization"))
+        target = value.get("target", kwargs.get(f"{title} Normalize Target", 1.0))
         if mode not in POST_NORMALIZE_MODES:
-            mode = "不归一化"
+            mode = "No normalization"
         return {
             "enabled": bool(enabled),
             "multiplier": float(multiplier),
@@ -370,12 +372,12 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
             "target": float(target),
         }
 
-    def adjust_loras(self, model, LoRA权重记录, **kwargs):
-        if not isinstance(LoRA权重记录, dict) or "groups" not in LoRA权重记录:
-            return (model, "没有收到有效的 LoRA权重记录。请把前一个加载器的 LoRA权重记录 输出接进来。", LoRA权重记录)
+    def adjust_loras(self, model, lora_weight_record, **kwargs):
+        if not isinstance(lora_weight_record, dict) or "groups" not in lora_weight_record:
+            return (model, "No valid LoRA Weight Record received. Connect the LoRA Weight Record output of the previous loader.", lora_weight_record)
 
-        base_model = LoRA权重记录.get("base_model") or model
-        grouped = self._grouped_copy(LoRA权重记录.get("groups", {}))
+        base_model = lora_weight_record.get("base_model") or model
+        grouped = self._grouped_copy(lora_weight_record.get("groups", {}))
         settings = {}
         source_field = (
             "post_strength"
@@ -403,7 +405,7 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
                 item["input_strength"] = source
                 item["post_strength"] = source * normalize_scale * multiplier if enabled else 0.0
 
-        overall = self._area_setting(kwargs, "overall", "整体")
+        overall = self._area_setting(kwargs, "overall", "Overall")
         overall_enabled = overall["enabled"]
         overall_multiplier = overall["multiplier"]
         overall_mode = overall["mode"]
@@ -424,7 +426,7 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
         patched_model, applied = self._apply_loras(base_model, grouped, "post_strength")
         next_stack = {
             key: copy.deepcopy(value)
-            for key, value in LoRA权重记录.items()
+            for key, value in lora_weight_record.items()
             if key not in ("base_model", "groups")
         }
         next_stack["base_model"] = base_model
@@ -445,16 +447,16 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
     @classmethod
     def _build_report(cls, grouped, applied, settings, overall_settings):
         lines = [
-            "作用：",
-            "按功能区继续调节 LoRA 权重，可多次串联使用。",
-            "本节点从 LoRA权重记录 中的原始 base_model 重建权重，避免重复叠加上一节点已经应用的 LoRA。",
+            "Effect:",
+            "Keeps adjusting LoRA weights per functional area; can be chained.",
+            "Rebuilds weights from the original base_model in the LoRA Weight Record instead of restacking the previous node's LoRAs.",
             "",
-            "整体调节：",
-            f"启用：{overall_settings['overall_enabled']}",
-            f"缩放倍率：{overall_settings['overall_multiplier']:.4f}",
-            f"归一化方式：{overall_settings['overall_mode']}",
-            f"归一化值：{overall_settings['overall_target']:.4f}",
-            f"整体最终倍率：{overall_settings['overall_scale']:.6f}",
+            "Overall adjustment:",
+            f"Enabled: {overall_settings['overall_enabled']}",
+            f"Scale multiplier: {overall_settings['overall_multiplier']:.4f}",
+            f"Normalize mode: {overall_settings['overall_mode']}",
+            f"Normalize target: {overall_settings['overall_target']:.4f}",
+            f"Overall final multiplier: {overall_settings['overall_scale']:.6f}",
         ]
 
         for group_key, title, _ in GROUPS:
@@ -462,25 +464,25 @@ class LoraFunctionalAreaAdjuster(LoraNormalizationMixin):
             lines.extend(
                 [
                     "",
-                    f"{title}：",
-                    f"启用：{setting['enabled']}",
-                    f"缩放倍率：{setting['multiplier']:.4f}",
-                    f"归一化方式：{setting['mode']}",
-                    f"归一化值：{setting['target']:.4f}",
-                    f"分组归一化倍率：{setting['normalize_scale']:.6f}",
+                    f"{title}:",
+                    f"Enabled: {setting['enabled']}",
+                    f"Scale multiplier: {setting['multiplier']:.4f}",
+                    f"Normalize mode: {setting['mode']}",
+                    f"Normalize target: {setting['target']:.4f}",
+                    f"Group normalize multiplier: {setting['normalize_scale']:.6f}",
                 ]
             )
             before_sum, after_sum, before_rms, after_rms = cls._group_stats(grouped[group_key], "input_strength", "post_strength")
             lines.extend(
                 [
-                    f"绝对权重总和：{before_sum:.4f} -> {after_sum:.4f}",
-                    f"RMS能量：{before_rms:.4f} -> {after_rms:.4f}",
-                    "明细：",
+                    f"Absolute weight sum: {before_sum:.4f} -> {after_sum:.4f}",
+                    f"RMS energy: {before_rms:.4f} -> {after_rms:.4f}",
+                    "Details:",
                 ]
             )
             applied_by_key = {item["key"]: item for item in applied[group_key]}
             for index, item in enumerate(grouped[group_key], start=1):
-                state = "启用" if item.get("on", True) and setting["enabled"] else "关闭"
+                state = "on" if item.get("on", True) and setting["enabled"] else "off"
                 before = float(item.get("input_strength", item.get("normalized_strength", 0.0)) or 0.0)
                 after = float(applied_by_key.get(item["key"], {}).get("post_strength", item.get("post_strength", 0.0)) or 0.0)
                 lines.append(f"{index:02d}. {state}  {before:+.4f} -> {after:+.4f}  {item['lora']}")
@@ -494,9 +496,9 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "LoraPowerNormalizedLoader": "LoRA分组归一化强力加载器",
-    "LoraGroupNormalizedLoaderStandalone": "LoRA分组归一化加载器 独立版",
-    "LoraFunctionalAreaAdjuster": "LoRA功能区后置调节器",
+    "LoraPowerNormalizedLoader": "LoRA Group Normalized Power Loader",
+    "LoraGroupNormalizedLoaderStandalone": "LoRA Group Normalized Loader Standalone",
+    "LoraFunctionalAreaAdjuster": "LoRA Functional Area Post-Adjuster",
 }
 
 __version__ = "0.4.0"

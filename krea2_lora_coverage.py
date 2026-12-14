@@ -34,13 +34,13 @@ def _read_safetensors_keys(path):
     with open(path, "rb") as handle:
         length_bytes = handle.read(8)
         if len(length_bytes) != 8:
-            raise ValueError("文件太短，不是有效的 safetensors")
+            raise ValueError("file too short, not a valid safetensors file")
         header_length = struct.unpack("<Q", length_bytes)[0]
         if not 0 < header_length <= _MAX_HEADER_BYTES:
-            raise ValueError(f"safetensors 头部长度异常：{header_length}")
+            raise ValueError(f"abnormal safetensors header length: {header_length}")
         header = json.loads(handle.read(header_length).decode("utf-8"))
     if not isinstance(header, dict):
-        raise ValueError("safetensors 头部不是 JSON 对象")
+        raise ValueError("safetensors header is not a JSON object")
     return [key for key in header if key != "__metadata__"]
 
 
@@ -76,10 +76,10 @@ def coverage_for_keys(keys):
 
 def coverage_for_lora(lora_name):
     if not lora_name:
-        return {"ok": False, "error": "未指定 LoRA", "lora": lora_name}
+        return {"ok": False, "error": "no LoRA specified", "lora": lora_name}
     path = folder_paths.get_full_path("loras", lora_name)
     if not path or not os.path.isfile(path):
-        return {"ok": False, "error": "找不到 LoRA 文件", "lora": lora_name}
+        return {"ok": False, "error": "LoRA file not found", "lora": lora_name}
     try:
         stamp = os.path.getmtime(path)
     except OSError:
@@ -91,7 +91,7 @@ def coverage_for_lora(lora_name):
     try:
         keys = _read_safetensors_keys(path)
     except Exception as error:  # noqa: BLE001 - surfaced to the UI as text
-        result = {"ok": False, "error": f"读取失败：{error}", "lora": lora_name}
+        result = {"ok": False, "error": f"read failed: {error}", "lora": lora_name}
         _cache[path] = (stamp, result)
         return result
 

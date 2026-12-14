@@ -13,10 +13,10 @@ from .lora_power_normalized_loader import (
 
 
 DEFAULT_GROUPS = (
-    {"id": "person", "title": "人物 LoRA", "normalized": False, "target": 1.0, "mode": "不归一化"},
-    {"id": "style", "title": "风格 LoRA", "normalized": True, "target": 1.0, "mode": "总权重归一化"},
-    {"id": "quality", "title": "质量 LoRA", "normalized": True, "target": 1.0, "mode": "总权重归一化"},
-    {"id": "nsfw", "title": "NSFW LoRA", "normalized": True, "target": 1.0, "mode": "总权重归一化"},
+    {"id": "person", "title": "Character LoRA", "normalized": False, "target": 1.0, "mode": "No normalization"},
+    {"id": "style", "title": "Style LoRA", "normalized": True, "target": 1.0, "mode": "Total weight normalization"},
+    {"id": "quality", "title": "Quality LoRA", "normalized": True, "target": 1.0, "mode": "Total weight normalization"},
+    {"id": "nsfw", "title": "NSFW LoRA", "normalized": True, "target": 1.0, "mode": "Total weight normalization"},
 )
 
 
@@ -44,9 +44,9 @@ class DynamicGroupMixin(LoraNormalizationMixin):
                 continue
             used.add(group_id)
             normalized = bool(raw.get("normalized", group_id != "person"))
-            mode = raw.get("mode", "总权重归一化") if normalized else "不归一化"
+            mode = raw.get("mode", "Total weight normalization") if normalized else "No normalization"
             if mode not in NORMALIZE_MODES:
-                mode = "总权重归一化"
+                mode = "Total weight normalization"
             groups.append(
                 {
                     "id": group_id,
@@ -77,11 +77,11 @@ class DynamicGroupMixin(LoraNormalizationMixin):
 
 
 class LoraDynamicGroupNormalizedLoader(DynamicGroupMixin):
-    DESCRIPTION = "可手动添加、改名的 LoRA 分组加载器；每组独立归一化，并输出可供动态后置调节器使用的权重记录。"
+    DESCRIPTION = "LoRA group loader with manually added, renamable groups; each group normalizes independently and outputs a weight record the dynamic post-adjuster can consume."
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "load_loras"
-    CATEGORY = "LoRA/工具"
+    CATEGORY = "LoRA/Tools"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -146,35 +146,35 @@ class LoraDynamicGroupNormalizedLoader(DynamicGroupMixin):
             "groups": grouped,
             "loader_settings": {"groups": settings, "overall_enabled": overall_enabled, "overall_target": overall_target, "overall_scale": overall_scale},
         }
-        lines = ["作用：动态分组 LoRA 独立归一化。", f"整体归一化：{'开启' if overall_enabled else '关闭'}，目标 {overall_target:.3f}"]
+        lines = ["Effect: dynamic-group LoRAs normalized independently.", f"Overall normalization: {'on' if overall_enabled else 'off'}, target {overall_target:.3f}"]
         for group in groups:
             group_id = group["id"]
             before, after, _, _ = self._group_stats(grouped[group_id], "strength", "normalized_strength")
-            lines.append(f"{group['title']}：{before:.3f} -> {after:.3f}，已应用 {len(applied[group_id])} 个")
+            lines.append(f"{group['title']}: {before:.3f} -> {after:.3f}, applied {len(applied[group_id])}")
         return (patched_model, "\n".join(lines), stack)
 
 
 class LoraDynamicGroupPostAdjuster(DynamicGroupMixin):
-    DESCRIPTION = "读取动态分组 LoRA 权重记录，自动生成同名功能区并继续缩放或归一化。"
+    DESCRIPTION = "Reads a dynamic-group LoRA weight record, recreates matching functional areas, and keeps scaling or normalizing them."
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "adjust_loras"
-    CATEGORY = "LoRA/工具"
+    CATEGORY = "LoRA/Tools"
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
-            "required": {"model": ("MODEL",), "LoRA权重记录": ("LORA_STACK",)},
+            "required": {"model": ("MODEL",), "lora_weight_record": ("LORA_STACK",)},
             "optional": FlexibleOptionalInputType(ANY_TYPE),
             "hidden": {},
         }
 
-    def adjust_loras(self, model, LoRA权重记录, **kwargs):
-        if not isinstance(LoRA权重记录, dict) or not LoRA权重记录.get("dynamic_groups"):
-            return (model, "请连接动态分组加载器的 LoRA权重记录 输出。", LoRA权重记录)
-        groups = self._groups_from_value({"groups": LoRA权重记录.get("dynamic_groups")})
-        grouped = {group["id"]: copy.deepcopy(LoRA权重记录.get("groups", {}).get(group["id"], [])) for group in groups}
-        base_model = LoRA权重记录.get("base_model") or model
+    def adjust_loras(self, model, lora_weight_record, **kwargs):
+        if not isinstance(lora_weight_record, dict) or not lora_weight_record.get("dynamic_groups"):
+            return (model, "Connect the LoRA Weight Record output of the dynamic group loader.", lora_weight_record)
+        groups = self._groups_from_value({"groups": lora_weight_record.get("dynamic_groups")})
+        grouped = {group["id"]: copy.deepcopy(lora_weight_record.get("groups", {}).get(group["id"], [])) for group in groups}
+        base_model = lora_weight_record.get("base_model") or model
         source_field = "post_strength" if any("post_strength" in item for items in grouped.values() for item in items) else "normalized_strength"
         settings = {}
         for group in groups:
@@ -182,10 +182,10 @@ class LoraDynamicGroupPostAdjuster(DynamicGroupMixin):
             value = kwargs.get(f"dynamic_post_{group_id}") if isinstance(kwargs.get(f"dynamic_post_{group_id}"), dict) else {}
             enabled = bool(value.get("enabled", True))
             scale = float(value.get("scale", 1.0) or 0.0)
-            mode = value.get("mode", "不归一化")
+            mode = value.get("mode", "No normalization")
             target = float(value.get("target", 1.0) or 0.0)
             if mode not in POST_NORMALIZE_MODES:
-                mode = "不归一化"
+                mode = "No normalization"
             normalize_scale = self._get_scale(self._active_values(grouped[group_id], source_field), target, mode)
             settings[group_id] = {"enabled": enabled, "scale": scale, "mode": mode, "target": target, "normalize_scale": normalize_scale}
             for item in grouped[group_id]:
@@ -199,13 +199,13 @@ class LoraDynamicGroupPostAdjuster(DynamicGroupMixin):
             for item in items:
                 item["post_strength"] *= overall_scale
         patched_model, applied = self._apply_dynamic_loras(base_model, groups, grouped, "post_strength")
-        next_stack = {key: copy.deepcopy(value) for key, value in LoRA权重记录.items() if key not in ("base_model", "groups")}
+        next_stack = {key: copy.deepcopy(value) for key, value in lora_weight_record.items() if key not in ("base_model", "groups")}
         next_stack.update({"base_model": base_model, "groups": grouped, "post_settings": {"groups": settings, "overall_enabled": overall_enabled, "overall_scale": overall_scale}})
-        lines = ["作用：按动态分组继续调节 LoRA 权重。"]
+        lines = ["Effect: continue adjusting LoRA weights per dynamic group."]
         for group in groups:
             group_id = group["id"]
             before, after, _, _ = self._group_stats(grouped[group_id], "input_strength", "post_strength")
-            lines.append(f"{group['title']}：{before:.3f} -> {after:.3f}，已应用 {len(applied[group_id])} 个")
+            lines.append(f"{group['title']}: {before:.3f} -> {after:.3f}, applied {len(applied[group_id])}")
         return (patched_model, "\n".join(lines), next_stack)
 
 
@@ -215,6 +215,6 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "LoraDynamicGroupNormalizedLoader": "LoRA 动态分组归一化加载器",
-    "LoraDynamicGroupPostAdjuster": "LoRA 动态分组后置调节器",
+    "LoraDynamicGroupNormalizedLoader": "LoRA Dynamic Group Normalized Loader",
+    "LoraDynamicGroupPostAdjuster": "LoRA Dynamic Group Post-Adjuster",
 }

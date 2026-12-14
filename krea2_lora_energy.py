@@ -36,12 +36,12 @@ _PAIR_PATTERNS = (
     (re.compile(r"^(.+)\.lora_up\.weight$"), "B"),
 )
 _FUNCTIONAL_AREAS = (
-    ("构图形体", (0, 1)),
-    ("主体特征", (2, 3)),
-    ("画风笔触", (4, 5)),
-    ("色彩光影", (6, 7)),
-    ("材质纹理", (8, 9)),
-    ("细节质感", (10, 11)),
+    ("Composition & Form", (0, 1)),
+    ("Subject Features", (2, 3)),
+    ("Style & Brushwork", (4, 5)),
+    ("Color & Lighting", (6, 7)),
+    ("Material & Texture", (8, 9)),
+    ("Detail Quality", (10, 11)),
 )
 
 _cache: dict[str, tuple[tuple[int, int], dict]] = {}
@@ -237,15 +237,15 @@ class _SafeTensorMapping:
 
 def energy_for_lora(lora_name):
     if not lora_name:
-        return {"ok": False, "error": "未指定 LoRA", "lora": lora_name}
+        return {"ok": False, "error": "no LoRA specified", "lora": lora_name}
     path = folder_paths.get_full_path("loras", lora_name)
     if not path or not os.path.isfile(path):
-        return {"ok": False, "error": "找不到 LoRA 文件", "lora": lora_name}
+        return {"ok": False, "error": "LoRA file not found", "lora": lora_name}
     try:
         stat = os.stat(path)
         stamp = (int(stat.st_size), int(stat.st_mtime_ns))
     except OSError as error:
-        return {"ok": False, "error": f"读取文件状态失败：{error}", "lora": lora_name}
+        return {"ok": False, "error": f"failed to stat file: {error}", "lora": lora_name}
 
     with _analysis_lock:
         cached = _cache.get(path)
@@ -257,7 +257,7 @@ def energy_for_lora(lora_name):
             with safe_open(path, framework="pt", device="cpu") as handle:
                 result = analyze_tensors(_SafeTensorMapping(handle), handle.metadata())
         except Exception as error:  # noqa: BLE001 - surfaced to the UI as text
-            result = {"ok": False, "error": f"能量分析失败：{error}"}
+            result = {"ok": False, "error": f"energy analysis failed: {error}"}
         result.update(
             {
                 "lora": lora_name,

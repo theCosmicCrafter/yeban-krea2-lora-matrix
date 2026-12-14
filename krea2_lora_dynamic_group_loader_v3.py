@@ -19,31 +19,32 @@ from .lora_power_normalized_loader import ANY_TYPE, FlexibleOptionalInputType
 # the Qwen text-encoder tap points (2..35) used by Conditioning Control.
 KREA2_DIT_SEGMENT_VERSION = "krea2_dit_blocks_0_27_v1"
 KREA2_LAYER_RANGES = (
-    ("主体放哪里、画面整体布局（blocks 0–1）", (0, 1)),
-    ("人物姿势、物体大形状（blocks 2–3）", (2, 3)),
-    ("前后关系、背景、画面层次（blocks 4–5）", (4, 5)),
-    ("人物体型、服装大样、物体外形（blocks 6–7）", (6, 7)),
-    ("主色调、布料/金属/皮肤等整体感觉（blocks 8–9）", (8, 9)),
-    ("衣服结构、配件、物体零件（blocks 10–11）", (10, 11)),
-    ("脸部、手部、标志性局部（blocks 12–13）", (12, 13)),
-    ("画风、明暗、氛围、质感倾向（blocks 14–15）", (14, 15)),
-    ("花纹、发丝、织物、表面纹理（blocks 16–17）", (16, 17)),
-    ("小细节是否更明显、画面是否更“实”（blocks 18–20）", (18, 19, 20)),
-    ("轮廓边缘、饰品、局部精细度（blocks 21–23）", (21, 22, 23)),
-    ("最终锐度、颗粒、过锐或杂乱风险（blocks 24–27）", (24, 25, 26, 27)),
+    ("Subject placement, overall composition (blocks 0-1)", (0, 1)),
+    ("Poses, large object shapes (blocks 2-3)", (2, 3)),
+    ("Depth ordering, background, image layering (blocks 4-5)", (4, 5)),
+    ("Body shapes, outfit silhouettes, object outlines (blocks 6-7)", (6, 7)),
+    ("Dominant palette, overall fabric/metal/skin feel (blocks 8-9)", (8, 9)),
+    ("Clothing structure, accessories, object parts (blocks 10-11)", (10, 11)),
+    ("Faces, hands, signature local features (blocks 12-13)", (12, 13)),
+    ("Art style, shading, mood, texture tendency (blocks 14-15)", (14, 15)),
+    ("Patterns, hair strands, fabric, surface texture (blocks 16-17)", (16, 17)),
+    ("Small-detail emphasis, image solidity (blocks 18-20)", (18, 19, 20)),
+    ("Contour edges, ornaments, local fineness (blocks 21-23)", (21, 22, 23)),
+    ("Final sharpness, grain, oversharpen/clutter risk (blocks 24-27)", (24, 25, 26, 27)),
 )
 _BLOCK_RE = re.compile(r"(?:^|\.)diffusion_model\.blocks\.(\d+)(?:\.|$)")
 
 
 class Krea2LoraDynamicGroupNormalizedLoaderV3(DynamicGroupMixin):
     DESCRIPTION = (
-        "Krea2 专用动态分组 LoRA 加载器：每个分组独立归一化，"
-        "再按真实 Krea2 DiT blocks 0–27 的 12 个分段分别控制 LoRA 作用强度。"
+        "Krea2-specific dynamic group LoRA loader: each group is normalized "
+        "independently, then LoRA strength is controlled per segment across "
+        "the 12 segments of the real Krea2 DiT blocks 0-27."
     )
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "load_loras"
-    CATEGORY = "LoRA/权重管理"
+    CATEGORY = "LoRA/Weight Management"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -73,16 +74,17 @@ class Krea2LoraDynamicGroupNormalizedLoaderV3(DynamicGroupMixin):
             raw_weights = raw_by_id.get(group["id"], {}).get("layer_weights") if current_mapping else None
             group["layer_weights"] = self._layer_weights(raw_weights)
             raw_lora = raw_by_id.get(group["id"], {})
-            group["preset"] = str(raw_lora.get("preset", "自定义"))
+            group["preset"] = str(raw_lora.get("preset", "Custom"))
             stored_presets = raw_lora.get("presets")
             group["presets"] = [str(item) for item in stored_presets] if isinstance(stored_presets, list) else [group["preset"]]
             try:
                 group["preset_multiplier"] = max(0.0, min(10.0, float(raw_lora.get("preset_multiplier", 1.0))))
             except (TypeError, ValueError):
                 group["preset_multiplier"] = 1.0
-            # v9 及更早的非自定义预设已经把倍数烘焙进 layer_weights；
-            # 旧 API 数据保持原效果，避免后端再次相乘。前端加载后会迁移到 v10。
-            if value_version < 10 and "自定义" not in group["presets"]:
+            # v9 and earlier non-custom presets already baked the multiplier
+            # into layer_weights; keep old API data as-is so the backend does
+            # not multiply again. The frontend migrates to v10 on load.
+            if value_version < 10 and "Custom" not in group["presets"]:
                 group["preset_multiplier"] = 1.0
             # Version 5 of the V3 canvas stored the first LoRA directly on a
             # group (lora/on/strength).  The current UI stores loras as an
@@ -245,17 +247,17 @@ class Krea2LoraDynamicGroupNormalizedLoaderV3(DynamicGroupMixin):
             "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
             "loader_settings": {"groups": settings, "overall_enabled": overall_enabled, "overall_target": overall_target, "overall_scale": overall_scale},
         }
-        lines = ["作用：Krea2 LoRA 动态分组归一化 + 真实 DiT blocks 0–27 的 12 分段控制。", f"整体归一化：{'开启' if overall_enabled else '关闭'}，目标 {overall_target:.3f}"]
+        lines = ["Effect: Krea2 LoRA dynamic group normalization + 12-segment control over the real DiT blocks 0-27.", f"Overall normalization: {'on' if overall_enabled else 'off'}, target {overall_target:.3f}"]
         for group in groups:
             group_id = group["id"]
             before, after, _, _ = self._group_stats(grouped[group_id], "strength", "normalized_strength")
             multiplier = float(group.get("preset_multiplier", 1.0) or 0.0)
             effective = [weight * multiplier for weight in group["layer_weights"]]
             changed = [f"{KREA2_LAYER_RANGES[index][0]}={weight:.2f}" for index, weight in enumerate(effective) if weight != 1.0]
-            lines.append(f"{group['title']}：{before:.3f} -> {after:.3f}，效果倍数 {multiplier:.2f}，已应用 {len(applied[group_id])} 个；" + ("；".join(changed) if changed else "12 个分段实际均为 1.00"))
-            lines.append("  命中：" + "，".join(f"{KREA2_LAYER_RANGES[index][0]}×{count}" for index, count in enumerate(layer_hits[group_id]) if count) or "无 Krea2 blocks 键")
+            lines.append(f"{group['title']}: {before:.3f} -> {after:.3f}, effect multiplier {multiplier:.2f}, applied {len(applied[group_id])}; " + ("; ".join(changed) if changed else "all 12 segments effectively 1.00"))
+            lines.append("  hits: " + ", ".join(f"{KREA2_LAYER_RANGES[index][0]}x{count}" for index, count in enumerate(layer_hits[group_id]) if count) or "no Krea2 blocks keys")
         return patched_model, "\n".join(lines), stack
 
 
 NODE_CLASS_MAPPINGS = {"Krea2LoraDynamicGroupNormalizedLoaderV3": Krea2LoraDynamicGroupNormalizedLoaderV3}
-NODE_DISPLAY_NAME_MAPPINGS = {"Krea2LoraDynamicGroupNormalizedLoaderV3": "夜半-Krea2 分层lora加载器"}
+NODE_DISPLAY_NAME_MAPPINGS = {"Krea2LoraDynamicGroupNormalizedLoaderV3": "Yeban - Krea2 Layered LoRA Loader"}

@@ -17,18 +17,18 @@ from .lora_power_normalized_loader import ANY_TYPE, FlexibleOptionalInputType
 
 
 DEFAULT_KREA2_GROUPS = (
-    {"id": "photography", "title": "摄影分组"},
+    {"id": "photography", "title": "Photography"},
 )
 
 KREA2_FUNCTIONAL_SCHEMA_VERSION = 1
 KREA2_FUNCTIONAL_SCHEMA_VERSION_V2 = 2
 KREA2_FUNCTIONAL_AREAS = (
-    ("构图形体", (0, 1)),
-    ("主体特征", (2, 3)),
-    ("画风笔触", (4, 5)),
-    ("色彩光影", (6, 7)),
-    ("材质纹理", (8, 9)),
-    ("细节质感", (10, 11)),
+    ("Composition & Form", (0, 1)),
+    ("Subject Features", (2, 3)),
+    ("Style & Brushwork", (4, 5)),
+    ("Color & Lighting", (6, 7)),
+    ("Material & Texture", (8, 9)),
+    ("Detail Quality", (10, 11)),
 )
 
 MATRIX_MODE_SINGLE_OWNER = "single_owner"
@@ -108,7 +108,7 @@ class Krea2LayerMatrixMixin(Krea2LoraDynamicGroupNormalizedLoaderV3):
             groups.append(
                 {
                     "id": group_id,
-                    "title": str(raw_group.get("title") or f"分组 {group_index + 1}").strip() or group_id,
+                    "title": str(raw_group.get("title") or f"Group {group_index + 1}").strip() or group_id,
                     "loras": loras,
                 }
             )
@@ -406,11 +406,11 @@ class Krea2LayerMatrixMixin(Krea2LoraDynamicGroupNormalizedLoaderV3):
 
 
 class Krea2LoraLayerMatrixLoaderV2(Krea2LayerMatrixMixin):
-    DESCRIPTION = "Krea2 分层 LoRA 矩阵加载器 V2：一个分组内以矩阵方式控制多 LoRA 的 12 段单层占用权重。"
+    DESCRIPTION = "Krea2 layered LoRA matrix loader V2: matrix-controls multiple LoRAs' 12-segment occupancy weights inside one group."
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "load_loras"
-    CATEGORY = "LoRA/权重管理"
+    CATEGORY = "LoRA/Weight Management"
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -437,7 +437,7 @@ class Krea2LoraLayerMatrixLoaderV2(Krea2LayerMatrixMixin):
             "groups": copy.deepcopy(groups),
             "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
         }
-        lines = ["作用：Krea2 分层 LoRA 矩阵加载器 V2。"]
+        lines = ["Effect: Krea2 layered LoRA matrix loader V2."]
         for group in groups:
             total = sum(abs(float(item.get("normalized_strength", 0.0) or 0.0)) for item in group.get("loras", []) if item.get("on", True))
             mode_counts = {
@@ -449,18 +449,19 @@ class Krea2LoraLayerMatrixLoaderV2(Krea2LayerMatrixMixin):
                 for mode in TXTFUSION_MODES
             }
             lines.append(
-                f"{group['title']}：总权重 {total:.3f}，已应用 {len(applied[group['id']])} 个 LoRA；"
-                f"文本融合 自动平均 {mode_counts[TXTFUSION_MODE_AVERAGE]} / "
-                f"关闭 {mode_counts[TXTFUSION_MODE_OFF]} / "
-                f"完整跟随 {mode_counts[TXTFUSION_MODE_FULL]}"
+                f"{group['title']}: total weight {total:.3f}, applied {len(applied[group['id']])} LoRA(s); "
+                f"TextFusion auto-average {mode_counts[TXTFUSION_MODE_AVERAGE]} / "
+                f"off {mode_counts[TXTFUSION_MODE_OFF]} / "
+                f"full {mode_counts[TXTFUSION_MODE_FULL]}"
             )
         return patched_model, "\n".join(lines), stack
 
 
 class Krea2LoraFunctionalMatrixLoaderV1(Krea2LoraLayerMatrixLoaderV2):
     DESCRIPTION = (
-        "Krea2 六区 LoRA 矩阵加载器：保留顶部多 LoRA 操作，"
-        "以六个粗粒度作用倾向分别控制每个 LoRA，不做归一化。"
+        "Krea2 six-zone LoRA matrix loader: keeps the multi-LoRA controls on "
+        "top and drives each LoRA through six coarse effect tendencies, "
+        "with no normalization."
     )
 
     def load_loras(self, model, **kwargs):
@@ -499,7 +500,7 @@ class Krea2LoraFunctionalMatrixLoaderV1(Krea2LoraLayerMatrixLoaderV2):
                 for name, segment_indexes in KREA2_FUNCTIONAL_AREAS
             ],
         }
-        lines = ["作用：Krea2 六区 LoRA 矩阵加载器（六区名称表示作用倾向）。"]
+        lines = ["Effect: Krea2 six-zone LoRA matrix loader (zone names describe effect tendencies)."]
         for group in groups:
             total = sum(
                 abs(float(item.get("normalized_strength", 0.0) or 0.0))
@@ -507,16 +508,17 @@ class Krea2LoraFunctionalMatrixLoaderV1(Krea2LoraLayerMatrixLoaderV2):
                 if item.get("on", True)
             )
             lines.append(
-                f"{group['title']}：总权重 {total:.3f}，"
-                f"已应用 {len(applied[group['id']])} 个 LoRA"
+                f"{group['title']}: total weight {total:.3f}, "
+                f"applied {len(applied[group['id']])} LoRA(s)"
             )
         return patched_model, "\n".join(lines), stack
 
 
 class Krea2LoraFunctionalMatrixLoaderV2(Krea2LoraFunctionalMatrixLoaderV1):
     DESCRIPTION = (
-        "Krea2 六区 LoRA 加载器 V2：自由矩阵允许每区由零个、一个或多个 LoRA 共同参与；"
-        "不做归一化。新增 LoRA 的六区权重由前端初始化为零。"
+        "Krea2 six-zone LoRA loader V2: the free matrix lets zero, one, or "
+        "several LoRAs share each zone; no normalization. New LoRAs get "
+        "their six-zone weights initialized to zero by the frontend."
     )
 
     def load_loras(self, model, **kwargs):
@@ -566,16 +568,16 @@ class Krea2LoraFunctionalMatrixLoaderV2(Krea2LoraFunctionalMatrixLoaderV1):
             ],
         }
         lines = [
-            f"作用：Krea2 六区 LoRA 加载器 V2；模式 自由矩阵；执行配置 {config_hash}。",
-            "公式：有效权重 = 矩阵分配值 × 顶部 LoRA 倍率；不做归一化。",
-            "规则：每区允许零个、一个或多个 LoRA 同时参与，不自动清除同行权重。",
-            "说明：六区名称来自实测归纳，是操作性作用倾向，不是模型官方语义分层。",
+            f"Effect: Krea2 six-zone LoRA loader V2; mode free matrix; execution config {config_hash}.",
+            "Formula: effective weight = matrix assignment x top LoRA multiplier; no normalization.",
+            "Rule: each zone may hold zero, one, or multiple LoRAs; sibling weights are never auto-cleared.",
+            "Note: the six zone names are empirically derived operational tendencies, not official model semantics.",
         ]
         for group, state in zip(groups, snapshot["group_states"]):
             lines.append(
-                f"{group['title']}：{state['state']}，"
-                f"有效 LoRA {state['active_lora_count']}/{state['lora_count']}，"
-                f"已应用 {len(applied[group['id']])} 个 LoRA"
+                f"{group['title']}: {state['state']}, "
+                f"active LoRA {state['active_lora_count']}/{state['lora_count']}, "
+                f"applied {len(applied[group['id']])} LoRA(s)"
             )
         result = (patched_model, "\n".join(lines), stack)
         return {
@@ -589,23 +591,23 @@ class Krea2LoraFunctionalMatrixLoaderV2(Krea2LoraFunctionalMatrixLoaderV1):
 
 
 class Krea2LoraLayerMatrixPostAdjusterV2(Krea2LayerMatrixMixin):
-    DESCRIPTION = "读取 Krea2 分层 LoRA 矩阵权重记录，按分组开关和总权重重新应用。"
+    DESCRIPTION = "Reads a Krea2 layered LoRA matrix weight record and reapplies it with group toggles and total weights."
     RETURN_TYPES = ("MODEL", "STRING", "LORA_STACK")
-    RETURN_NAMES = ("MODEL", "作用说明", "LoRA权重记录")
+    RETURN_NAMES = ("MODEL", "Effect Notes", "LoRA Weight Record")
     FUNCTION = "adjust_loras"
-    CATEGORY = "LoRA/权重管理"
+    CATEGORY = "LoRA/Weight Management"
 
     @classmethod
     def INPUT_TYPES(cls):
         optional = FlexibleOptionalInputType(
             ANY_TYPE,
             {
-                f"LoRA权重记录{i}": ("LORA_STACK",)
+                f"lora_weight_record{i}": ("LORA_STACK",)
                 for i in range(2, 9)
             },
         )
         return {
-            "required": {"model": ("MODEL",), "LoRA权重记录": ("LORA_STACK",)},
+            "required": {"model": ("MODEL",), "lora_weight_record": ("LORA_STACK",)},
             "optional": optional,
             "hidden": {},
         }
@@ -638,12 +640,12 @@ class Krea2LoraLayerMatrixPostAdjusterV2(Krea2LayerMatrixMixin):
         base_model = next((stack.get("base_model") for stack in matrix_stacks if stack.get("base_model") is not None), None)
         return matrix_stacks, merged_groups, base_model
 
-    def adjust_loras(self, model, LoRA权重记录, **kwargs):
+    def adjust_loras(self, model, lora_weight_record, **kwargs):
         stacks, groups, merged_base_model = self._merge_input_stacks(
-            [LoRA权重记录] + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+            [lora_weight_record] + [kwargs.get(f"lora_weight_record{i}") for i in range(2, 9)]
         )
         if not stacks:
-            return (model, "请连接 Krea2 分层 LoRA 矩阵加载器 V2 的 LoRA权重记录 输出。", LoRA权重记录)
+            return (model, "Connect the LoRA Weight Record output of the Krea2 layered LoRA matrix loader V2.", lora_weight_record)
         settings = {}
         for group in groups:
             value = kwargs.get(f"dynamic_post_{group['id']}") if isinstance(kwargs.get(f"dynamic_post_{group['id']}"), dict) else {}
@@ -666,18 +668,19 @@ class Krea2LoraLayerMatrixPostAdjusterV2(Krea2LayerMatrixMixin):
                 "merged_from": len(stacks),
             }
         )
-        lines = [f"作用：Krea2 分层 LoRA 矩阵后置调节 V2，已接收 {len(stacks)} 份权重记录。"]
+        lines = [f"Effect: Krea2 layered LoRA matrix post-adjust V2; received {len(stacks)} weight record(s)."]
         for group in groups:
             before = sum(abs(float(item.get("input_strength", 0.0) or 0.0)) for item in group.get("loras", []))
             after = sum(abs(float(item.get("post_strength", 0.0) or 0.0)) for item in group.get("loras", []))
-            lines.append(f"{group['title']}：{before:.3f} -> {after:.3f}，已应用 {len(applied[group['id']])} 个 LoRA")
+            lines.append(f"{group['title']}: {before:.3f} -> {after:.3f}, applied {len(applied[group['id']])} LoRA(s)")
         return patched_model, "\n".join(lines), next_stack
 
 
 class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2):
     DESCRIPTION = (
-        "读取 Krea2 LoRA 矩阵权重记录，按分组总倍率及六个作用区倍率重新应用；"
-        "不做归一化，默认倍率均为 1。"
+        "Reads a Krea2 LoRA matrix weight record and reapplies it with group "
+        "master multiplier and six area multipliers; no normalization, "
+        "all multipliers default to 1."
     )
 
     @classmethod
@@ -805,16 +808,16 @@ class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2
         }
         return cls._payload_hash(payload)
 
-    def adjust_loras(self, model, LoRA权重记录, **kwargs):
+    def adjust_loras(self, model, lora_weight_record, **kwargs):
         stacks, groups, merged_base_model = self._merge_input_stacks(
-            [LoRA权重记录]
-            + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+            [lora_weight_record]
+            + [kwargs.get(f"lora_weight_record{i}") for i in range(2, 9)]
         )
         if not stacks:
             return (
                 model,
-                "请连接 Krea2 LoRA 矩阵加载器的 LoRA权重记录 输出。",
-                LoRA权重记录,
+                "Connect the LoRA Weight Record output of a Krea2 LoRA matrix loader.",
+                lora_weight_record,
             )
         settings = {}
         for group in groups:
@@ -894,8 +897,8 @@ class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2
             }
         )
         lines = [
-            f"作用：Krea2 六区 LoRA 后置调节器 V3；已接收 {len(stacks)} 份权重记录；执行配置 {config_hash}。",
-            "公式：最终有效权重 = 原矩阵值 × 顶部倍率 × 分组总倍率 × 六区倍率；不做归一化。",
+            f"Effect: Krea2 six-zone LoRA post-adjuster V3; received {len(stacks)} weight record(s); execution config {config_hash}.",
+            "Formula: final effective weight = matrix value x top multiplier x group master multiplier x zone multiplier; no normalization.",
         ]
         for group in groups:
             setting = settings[group["id"]]
@@ -904,9 +907,9 @@ class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2
                 for index, (name, _) in enumerate(KREA2_FUNCTIONAL_AREAS)
             )
             lines.append(
-                f"{group['title']}：{'开启' if setting['enabled'] else '关闭'}，"
-                f"总倍率 {setting['scale']:.3f}；{scales}；"
-                f"已应用 {len(applied[group['id']])} 个 LoRA"
+                f"{group['title']}: {'on' if setting['enabled'] else 'off'}, "
+                f"master multiplier {setting['scale']:.3f}; {scales}; "
+                f"applied {len(applied[group['id']])} LoRA(s)"
             )
         result = (patched_model, "\n".join(lines), next_stack)
         return {
@@ -921,8 +924,10 @@ class Krea2LoraFunctionalMatrixPostAdjusterV3(Krea2LoraLayerMatrixPostAdjusterV2
 
 class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjusterV2):
     DESCRIPTION = (
-        "读取六区矩阵权重记录，自动生成基线、当前矩阵、单 LoRA 和单 LoRA/单区域隔离模型序列；"
-        "同时输出逐格标签和结构化矩阵快照，供批量采样与 XYZ Grid 使用。"
+        "Reads a six-zone matrix weight record and generates baseline, "
+        "current-matrix, single-LoRA, and single-LoRA/single-zone isolation "
+        "model sequences; also outputs per-cell labels and structured matrix "
+        "snapshots for batch sampling and XYZ Grid."
     )
     RETURN_TYPES = ("MODEL", "STRING", "STRING", "INT", "INT", "INT")
     RETURN_NAMES = (
@@ -935,14 +940,14 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
     )
     OUTPUT_IS_LIST = (True, True, True, False, False, False)
     FUNCTION = "build_cases"
-    CATEGORY = "夜半/Krea2/LoRA测试"
+    CATEGORY = "Yeban/Krea2/LoRA Testing"
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
                 "model": ("MODEL",),
-                "LoRA权重记录": ("LORA_STACK",),
+                "lora_weight_record": ("LORA_STACK",),
                 "test_plan": (["full", "quick", "areas_only"],),
                 "include_disabled_loras": ("BOOLEAN", {"default": False}),
                 "isolation_weight": (
@@ -1174,7 +1179,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
     def build_cases(
         self,
         model,
-        LoRA权重记录,
+        lora_weight_record,
         test_plan="full",
         include_disabled_loras=False,
         isolation_weight=1.0,
@@ -1183,10 +1188,10 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
         area_weight_source="controller_total_weights",
         test_matrix_config='{"version":2,"default_weights":[1,1,1,1,1,1],"loras":[]}',
     ):
-        stacks, groups, merged_base_model = self._merge_input_stacks([LoRA权重记录])
+        stacks, groups, merged_base_model = self._merge_input_stacks([lora_weight_record])
         if not stacks:
             raise ValueError(
-                "LoRA权重记录 must come from a Krea2 matrix loader or post adjuster."
+                "lora_weight_record must come from a Krea2 matrix loader or post adjuster."
             )
         plan = str(test_plan or "full").strip().lower()
         if plan not in {"full", "quick", "areas_only"}:
@@ -1202,7 +1207,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
             area_weight_source = "controller_total_weights"
         controller_config = self._controller_test_config(test_matrix_config)
         base_model = merged_base_model or model
-        source_hash = str(LoRA权重记录.get("config_hash") or "")
+        source_hash = str(lora_weight_record.get("config_hash") or "")
 
         candidates = []
         for group in groups:
@@ -1259,10 +1264,10 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                         item["on"] = False
                         item["test_strength"] = 0.0
                         item["txtfusion_mode"] = TXTFUSION_MODE_OFF
-                label = f"{index + 1:02d} 基线 | LoRA全关"
+                label = f"{index + 1:02d} Baseline | all LoRA off"
             elif case_type == "current":
                 case_groups = self._prepare_groups(groups)
-                label = f"{index + 1:02d} 全部LoRA | 当前矩阵"
+                label = f"{index + 1:02d} All LoRA | current matrix"
             elif case_type == "controller_all":
                 case_groups = self._prepare_controller_groups(
                     groups,
@@ -1270,7 +1275,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                     controller_config,
                     disable_txtfusion=bool(disable_txtfusion_for_area),
                 )
-                label = f"{index + 1:02d} 全部LoRA | 控制器六区"
+                label = f"{index + 1:02d} All LoRA | controller zones"
             else:
                 source_group = spec["group"]
                 source_item = spec["item"]
@@ -1296,7 +1301,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                         disable_txtfusion=bool(disable_txtfusion_for_area),
                     )
                     label = (
-                        f"{index + 1:02d} L{lora_index} {short_lora_label} | 控制器六区"
+                        f"{index + 1:02d} L{lora_index} {short_lora_label} | controller zones"
                     )
                 else:
                     area_index = spec["area_index"]
@@ -1355,7 +1360,7 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
                     )
                     label = (
                         f"{index + 1:02d} L{lora_index} {area_name} | "
-                        f"{blocks[0]}-{blocks[-1]} | 总 {test_strength * area_weight:.2f}"
+                        f"{blocks[0]}-{blocks[-1]} | total {test_strength * area_weight:.2f}"
                     )
             patched_model, _, _, _ = self._apply_matrix_loras(
                 base_model, case_groups, "test_strength"
@@ -1381,20 +1386,20 @@ class Krea2LoraFunctionalMatrixTestControllerV1(Krea2LoraLayerMatrixPostAdjuster
 
 
 class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
-    DESCRIPTION = "合并多个 Krea2 分层 LoRA 矩阵权重记录，让一个后置调节器可以统一调节多段串联的前置节点。"
+    DESCRIPTION = "Merges several Krea2 layered LoRA matrix weight records so one post-adjuster can control multiple chained upstream loaders."
     RETURN_TYPES = ("LORA_STACK", "STRING")
-    RETURN_NAMES = ("LoRA权重记录", "作用说明")
+    RETURN_NAMES = ("LoRA Weight Record", "Effect Notes")
     FUNCTION = "merge_stacks"
-    CATEGORY = "LoRA/权重管理"
+    CATEGORY = "LoRA/Weight Management"
 
     @classmethod
     def INPUT_TYPES(cls):
         optional = {
-            f"LoRA权重记录{i}": ("LORA_STACK",)
+            f"lora_weight_record{i}": ("LORA_STACK",)
             for i in range(2, 9)
         }
         return {
-            "required": {"LoRA权重记录1": ("LORA_STACK",)},
+            "required": {"lora_weight_record1": ("LORA_STACK",)},
             "optional": optional,
             "hidden": {},
         }
@@ -1403,8 +1408,8 @@ class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
     def _is_matrix_stack(value):
         return isinstance(value, dict) and value.get("kind") == "krea2_layer_matrix_v2"
 
-    def merge_stacks(self, LoRA权重记录1, **kwargs):
-        inputs = [LoRA权重记录1] + [kwargs.get(f"LoRA权重记录{i}") for i in range(2, 9)]
+    def merge_stacks(self, lora_weight_record1, **kwargs):
+        inputs = [lora_weight_record1] + [kwargs.get(f"lora_weight_record{i}") for i in range(2, 9)]
         stacks = [value for value in inputs if self._is_matrix_stack(value)]
         if not stacks:
             return (
@@ -1417,7 +1422,7 @@ class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
                     "groups": [],
                     "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
                 },
-                "没有可合并的 Krea2 分层 LoRA 矩阵权重记录。",
+                "No Krea2 layered LoRA matrix weight records to merge.",
             )
 
         merged_groups = []
@@ -1459,9 +1464,9 @@ class Krea2LoraLayerMatrixStackMergerV2(Krea2LayerMatrixMixin):
             "krea2_layer_ranges": [name for name, _ in KREA2_LAYER_RANGES],
             "merged_from": source_count,
         }
-        lines = [f"作用：合并 {source_count} 份 Krea2 分层 LoRA 矩阵权重记录，共 {len(merged_groups)} 个分组、{lora_count} 个 LoRA。"]
+        lines = [f"Effect: merged {source_count} Krea2 layered LoRA matrix weight record(s) into {len(merged_groups)} group(s), {lora_count} LoRA(s) total."]
         for group in merged_groups:
-            lines.append(f"{group['title']}：{len(group.get('loras', []))} 个 LoRA")
+            lines.append(f"{group['title']}: {len(group.get('loras', []))} LoRA(s)")
         return merged_stack, "\n".join(lines)
 
 
@@ -1472,7 +1477,7 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "Krea2LoraFunctionalMatrixLoaderV2": "夜半-Krea2 六区LoRA加载器 V2",
-    "Krea2LoraFunctionalMatrixPostAdjusterV3": "夜半-Krea2 六区LoRA后置调节器 V3",
-    "Krea2LoraFunctionalMatrixTestControllerV1": "夜半-Krea2 六区矩阵测试控制器 V1",
+    "Krea2LoraFunctionalMatrixLoaderV2": "Yeban - Krea2 Six-Zone LoRA Loader V2",
+    "Krea2LoraFunctionalMatrixPostAdjusterV3": "Yeban - Krea2 Six-Zone LoRA Post-Adjuster V3",
+    "Krea2LoraFunctionalMatrixTestControllerV1": "Yeban - Krea2 Six-Zone Matrix Test Controller V1",
 }
